@@ -1,0 +1,75 @@
+/* Jetons de design — « carnet de voyage » : papier kraft, encre marine, tampons orange flamboyant. */
+:root {
+  --kraft: #E9DCC3;
+  --kraft-deep: #DFCDAA;
+  --paper: #FBF6EC;
+  --paper-2: #F2E8D6;
+  --photo: #FFFDF8;
+  --ink: #12355B;
+  --ink-strong: #0B1F3A;
+  --ink-soft: #4B5E77;
+  --orange: #F26B1D;
+  --orange-shadow: #B9500F;
+  --orange-soft: #FDE1CC;
+  --orange-ink: #9A3B07;
+  --lagoon: #1FA7A3;
+  --lagoon-shadow: #127572;
+  --lagoon-soft: #D5EFEC;
+  --lagoon-ink: #0C625F;
+  --coral: #C8382E;
+  --coral-soft: #F8DCD6;
+  --coral-ink: #A52A21;
+  --sticky: #FFE9A8;
+  --on-color: #0B1F3A;             /* texte sur orange / lagon (contraste AA) */
+  --line: rgba(18, 53, 91, .22);
+  --shadow: 0 1px 0 rgba(11, 31, 58, .06), 0 10px 22px -14px rgba(11, 31, 58, .45);
+  --tape: rgba(242, 107, 29, .55);
+  --tape-lagoon: rgba(31, 167, 163, .5);
+
+  /* Feuille Apple Pay (simulation) */
+  --ap-bg: #F2F2F7; --ap-group: #FFFFFF; --ap-text: #000000; --ap-muted: #6C6C70; --ap-sep: #C6C6C8;
+  --ap-link: #0A66D6; --ap-sim: #B23A06; --ap-btn-bg: #000000; --ap-btn-fg: #FFFFFF;
+
+  --font-title: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-hand: 'Caveat', 'Bradley Hand', 'Segoe Print', cursive;
+  --font-ios: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
+
+  --fs: 18px;      /* taille de base : lecture facile */
+  --tap: 56px;     /* hauteur minimale des zones cliquables */
+  --radius: 16px;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* « Carnet de nuit » */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --kraft: #0E2240; --kraft-deep: #0A1A33; --paper: #173253; --paper-2: #1E3C61; --photo: #F4EDE0;
+    --ink: #EDE3D0; --ink-strong: #FBF6EC; --ink-soft: #BFCBDA;
+    --orange-soft: #4A2A17; --orange-ink: #FFA566; --orange-shadow: #9C430C;
+    --lagoon-soft: #0F4045; --lagoon-ink: #6FDAD4;
+    --coral: #FF7A6E; --coral-soft: #4A1F25; --coral-ink: #FF9A90;
+    --line: rgba(237, 227, 208, .24);
+    --shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 12px 24px -14px rgba(0, 0, 0, .8);
+    --tape: rgba(242, 107, 29, .7); --tape-lagoon: rgba(31, 167, 163, .65);
+    --ap-bg: #1C1C1E; --ap-group: #2C2C2E; --ap-text: #FFFFFF; --ap-muted: #A1A1A8; --ap-sep: #3A3A3C;
+    --ap-link: #4DA3FF; --ap-sim: #FF9F0A; --ap-btn-bg: #FFFFFF; --ap-btn-fg: #000000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --kraft: #0E2240; --kraft-deep: #0A1A33; --paper: #173253; --paper-2: #1E3C61; --photo: #F4EDE0;
+  --ink: #EDE3D0; --ink-strong: #FBF6EC; --ink-soft: #BFCBDA;
+  --orange-soft: #4A2A17; --orange-ink: #FFA566; --orange-shadow: #9C430C;
+  --lagoon-soft: #0F4045; --lagoon-ink: #6FDAD4;
+  --coral: #FF7A6E; --coral-soft: #4A1F25; --coral-ink: #FF9A90;
+  --line: rgba(237, 227, 208, .24);
+  --shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 12px 24px -14px rgba(0, 0, 0, .8);
+  --tape: rgba(242, 107, 29, .7); --tape-lagoon: rgba(31, 167, 163, .65);
+  --ap-bg: #1C1C1E; --ap-group: #2C2C2E; --ap-text: #FFFFFF; --ap-muted: #A1A1A8; --ap-sep: #3A3A3C;
+  --ap-link: #4DA3FF; --ap-sim: #FF9F0A; --ap-btn-bg: #FFFFFF; --ap-btn-fg: #000000;
+  color-scheme: dark;
+}
+
+:root[data-big] { --fs: 21px; --tap: 62px; }

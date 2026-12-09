@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#E9DCC3"/>
+  <rect x="56" y="56" width="400" height="400" rx="84" fill="#0B1F3A"/>
+  <rect x="78" y="78" width="356" height="356" rx="66" fill="none" stroke="#F26B1D" stroke-width="8" stroke-dasharray="18 14"/>
+  <circle cx="330" cy="196" r="62" fill="#F26B1D"/>
+  <path d="M96 300 Q176 268 256 300 T416 296 V360 Q336 330 256 360 T96 364Z" fill="#1FA7A3"/>
+  <path d="M96 336 q30 -12 60 0 t60 0 t60 0 t60 0 t60 0" stroke="#FBF6EC" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <text x="256" y="420" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="58" fill="#FBF6EC" letter-spacing="4">SXM</text>
+  <path d="M182 300 C188 250 196 210 214 172" stroke="#FBF6EC" stroke-width="12" fill="none" stroke-linecap="round"/>
+  <g fill="#FBF6EC">
+    <path d="M214 172 C190 150 156 152 138 172 C164 164 190 166 214 172Z"/>
+    <path d="M214 172 C220 142 252 128 282 144 C252 146 234 154 214 172Z"/>
+    <path d="M214 172 C242 166 272 180 280 204 C256 190 236 184 214 172Z"/>
+  </g>
+</svg>

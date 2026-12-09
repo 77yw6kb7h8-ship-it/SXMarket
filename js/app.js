@@ -1,0 +1,93 @@
+// Point d'entrée : routeur par onglet (hash), barre d'onglets, actions déléguées.
+import { state, save, applyPrefs } from './store.js';
+import { t } from './i18n.js';
+import { icon } from './icons.js';
+import { APP } from './data.js';
+import * as Discover from './views/discover.js';
+import * as MapView from './views/map.js';
+import * as Island from './views/myisland.js';
+import * as Cart from './views/cart.js';
+import * as Infos from './views/infos.js';
+
+const VIEWS = { discover: Discover, place: Discover, map: MapView, island: Island, cart: Cart, infos: Infos };
+const ACTIONS = { ...Discover.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions };
+
+const TABS = [
+  { id: 'discover', icon: 'compass', key: 'tab_discover' },
+  { id: 'map', icon: 'map', key: 'tab_map' },
+  { id: 'island', icon: 'palm', key: 'tab_island' },
+  { id: 'cart', icon: 'basket', key: 'tab_cart' },
+  { id: 'infos', icon: 'info', key: 'tab_infos' },
+];
+
+function route() {
+  const h = location.hash.replace(/^#\/?/, '') || 'discover';
+  const parts = h.split('/').map((p) => decodeURIComponent(p));
+  return { name: VIEWS[parts[0]] ? parts[0] : 'discover', parts };
+}
+
+function renderTabs(r) {
+  const current = r.name === 'place' ? 'discover' : r.name;
+  const n = Cart.cartCount();
+  const nav = document.getElementById('tabbar');
+  nav.setAttribute('aria-label', t('main_nav'));
+  nav.innerHTML = TABS.map((tb) => {
+    const on = current === tb.id;
+    return `<a href="#${tb.id}" class="tab ${on ? 'is-active' : ''}" ${on ? 'aria-current="page"' : ''}>
+      <span class="tab__icon">${icon(tb.icon, 26)}${tb.id === 'cart' && n ? `<span class="badge">${n}<span class="sr-only"> ${t('items')}</span></span>` : ''}</span>
+      <span class="tab__label">${t(tb.key)}</span></a>`;
+  }).join('');
+}
+
+function render({ keepScroll = false } = {}) {
+  const r = route();
+  const View = VIEWS[r.name];
+  const main = document.getElementById('main');
+  const y = window.scrollY;
+  MapView.unmount();
+  main.innerHTML = View.render(r);
+  View.mount?.(r);
+  renderTabs(r);
+  document.title = `${APP.full} · ${t(TABS.find((x) => x.id === (r.name === 'place' ? 'discover' : r.name)).key)}`;
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+// Clics : tout élément [data-act] déclenche l'action du même nom, puis on redessine.
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  const res = fn(el.dataset, el, e);
+  save();
+  if (res !== false) render({ keepScroll: true });
+});
+
+// Saisie : recherche, formulaire, convertisseur (sans redessiner l'écran).
+document.addEventListener('input', (e) => {
+  const el = e.target;
+  if (el.matches('[data-search]')) Discover.search(el.value);
+  else if (el.matches('[data-bind]')) Island.bind(el);
+  else if (el.matches('[data-conv]')) Infos.convert(el);
+});
+document.addEventListener('change', (e) => {
+  if (e.target.matches('select[data-bind]')) Island.bind(e.target);
+});
+
+window.addEventListener('hashchange', () => {
+  const r = route();
+  VIEWS[r.name].enter?.(r);
+  render();
+  document.getElementById('main').focus({ preventScroll: true });
+});
+
+applyPrefs();
+const r0 = route();
+VIEWS[r0.name].enter?.(r0);
+render();
+
+// Hors-ligne : service worker (uniquement en https ou en local).
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+  navigator.serviceWorker.register('sw.js').catch(() => { /* ignoré (aperçu, iframe…) */ });
+}

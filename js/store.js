@@ -1,0 +1,47 @@
+// État de l'app, conservé uniquement sur l'appareil (localStorage).
+const KEY = 'ansanm-sxm-v1';
+
+const defaults = () => ({
+  lang: 'fr', cur: 'EUR', theme: 'auto', big: false,
+  cart: [],          // {type:'book'|'product'|'don', id, date?, qty}
+  paid: [],          // lignes payées (simulation) avec ref, date, montant
+  favs: [],
+  stamps: ['fort-louis', 'timano'],
+  helping: [], volunteer: [],
+  posts: [], market: [], // publications de l'utilisateur
+  donations: {}, kit: [],
+});
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return { ...defaults(), ...JSON.parse(raw) };
+  } catch (e) { /* stockage indisponible : on repart des valeurs par défaut */ }
+  return defaults();
+}
+
+export const state = load();
+
+export function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* ignoré */ }
+}
+
+export function reset() {
+  const d = defaults();
+  for (const k of Object.keys(state)) delete state[k];
+  Object.assign(state, d);
+  save();
+}
+
+export function applyPrefs() {
+  const root = document.documentElement;
+  if (state.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = state.theme;
+  if (state.big) root.dataset.big = '1'; else delete root.dataset.big;
+  root.lang = state.lang;
+}
+
+export const toggleIn = (arr, v) => {
+  const i = arr.indexOf(v);
+  if (i >= 0) arr.splice(i, 1); else arr.push(v);
+  return i < 0;
+};
