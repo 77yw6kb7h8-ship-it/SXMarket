@@ -1,27 +1,40 @@
 # Ansanm SXM : Saint-Martin, ensemble
 
-Premier jet d'une application « tout-en-un » pour l'île de Saint-Martin : **découvrir** l'île, **réserver** des prestations, **acheter local** et **s'entraider**.
+Application « tout-en-un » pour l'île de Saint-Martin : **découvrir** l'île, **réserver** des prestations, **acheter local** et **s'entraider**.
 
-> ⚠️ Prototype : toutes les adresses, personnes, prix et horaires sont **fictifs**.
+> ⚠️ Prototype : les lieux publics (plages, forts, sites) existent, mais les commerces, prestataires, personnes, prix et horaires sont **fictifs**.
 > Le paiement Apple Pay est une **simulation**, aucun paiement réel n'a lieu.
-> Aucune donnée n'est envoyée en ligne : tout reste dans le navigateur (`localStorage`).
+> Aucune donnée n'est envoyée en ligne : tout reste dans le navigateur (`localStorage`), position comprise.
+
+## Premier démarrage
+
+1. **Résident ou touriste ?** Ce choix adapte My Island (modifiable ensuite dans Infos → Réglages).
+2. **Où es-tu ?** Position GPS (en https ou en local) ou choix du quartier. Hors de l'île, la démo place l'utilisateur à Marigot.
+
+Tout ce qui est listé (lieux, annonces, paniers, pharmacies) est ensuite **trié du plus proche au plus loin**.
 
 ## Les 5 onglets
 
 | Onglet | Contenu |
 |---|---|
-| **Discover** | Météo et alerte du jour, recherche, 6 rubriques (plages & sites, excursions, restos & lolos, bien-être, artisans & services, événements), coups de cœur en polaroïds, fiches détaillées avec réservation (date et nombre de personnes) |
-| **Map** | Carte de l'île (OpenStreetMap teintée sépia), épingles-tampons filtrables, fiche rapide et itinéraire, liste accessible sous la carte (et de secours hors-ligne) |
-| **My Island** | Entraide (demandes, offres, covoiturage, banque de temps), marché local et petites annonces, associations (dons, bénévolat), **carnet de voyage** (tampons, réservations payées, favoris), formulaire de publication en 3 étapes |
-| **Panier** | Tickets à talon, quantités en gros boutons + / −, total en € ou $, **paiement Apple Pay simulé** (Face ID → coche → « Terminé ») |
-| **Infos** | Alertes, numéros d'urgence (appel direct), pharmacie de garde, ferries, taux €/$ avec convertisseur, kit cyclone, réglages (langue FR/EN, devise, thème, texte plus grand) |
+| **Discover** | **À la une** en haut (carrousel photo), bandeau d'**alertes qui défile**, recherche, 8 rubriques en petites vignettes (plages, restos & lolos, excursions, sites & nature, marchés, bien-être, services, événements) rangées par **sous-catégorie** (ex. plages calmes, animées, snorkeling, sauvages). Pour les résidents : **annonces proches** en priorité (entraide, anti-gaspi, petites annonces) |
+| **Map** | Ouverture **centrée sur l'utilisateur**, dézoom automatique pour montrer **au moins 3 points d'intérêt** même en zone isolée, bouton « Me localiser », filtres selon le profil, liste triée par distance |
+| **My Island** | **Touriste** : passeport SXM (tampons sur place à moins de 400 m ou déclaratifs, défis par thème, niveaux, badges, prochaines découvertes proches), marché, assos, carnet. **Résident** : entraide gratuite (points citoyens) ou rémunérée, **anti-gaspi** (invendus du jour à prix réduit), **points citoyens** (services offerts, conversion en cagnotte, dons aux assos, historique), **classement** du mois (île / quartier), marché, assos, carnet |
+| **Panier** | Tickets à talon, total en € ou $, **cagnotte citoyenne** déductible, **paiement Apple Pay simulé** (Face ID → coche → « Terminé »), code de retrait pour l'anti-gaspi |
+| **Infos** | Alertes, urgences, pharmacie de garde et la plus proche, ferries, taux €/$, kit cyclone, réglages (profil, position, langue, devise, thème, texte plus grand), crédits photos |
+
+## Photos
+
+Les 51 photos de `img/p/` sont de **vraies photos sous licence libre** (Wikimedia Commons : CC BY, CC BY-SA, CC0, domaine public).
+Auteur et licence s'affichent sous chaque photo de fiche, et la liste complète est dans Infos → À propos → Crédits photos (`js/photos.js`).
+Les lieux publics montrent une photo du lieu lui-même ; les commerces fictifs montrent une photo d'illustration (plat, activité).
 
 ## Direction artistique : « carnet de voyage »
 
 - Fond papier kraft, feuilles crème, ruban adhésif, polaroïds, tickets et tampons.
-- Encre **bleu marine** (`#12355B`, `#0B1F3A`), accent **orange flamboyant** (`#F26B1D`, la couleur de l'arbre emblématique des Antilles), touches **lagon** (`#1FA7A3`).
-- Typographies : **Fraunces** (titres), **Atkinson Hyperlegible** (texte, conçue pour la lisibilité, 18 px de base), **Caveat** (petites annotations manuscrites seulement).
-- Lecture facile : boutons d'au moins 56 px de haut, toujours icône + texte, contrastes AA, option « Texte plus grand », thème sombre « carnet de nuit ».
+- Encre **bleu marine** (`#12355B`, `#0B1F3A`), accent **orange flamboyant** (`#F26B1D`), touches **lagon** (`#1FA7A3`).
+- Typographies : **Fraunces** (titres), **Atkinson Hyperlegible** (texte, 18 px de base), **Caveat** (petites annotations seulement).
+- Lecture facile : gros boutons, toujours icône + texte, contrastes AA, option « Texte plus grand », thème sombre « carnet de nuit », animations coupées si l'appareil le demande (le bandeau d'alertes devient une liste).
 
 ## Lancer en local
 
@@ -32,8 +45,8 @@ python3 -m http.server 8080
 # puis ouvrir http://localhost:8080
 ```
 
-Les modules JavaScript ne fonctionnent pas en ouvrant `index.html` directement depuis le disque (`file://`) : il faut passer par un petit serveur comme ci-dessus.
-GitHub Pages fonctionne tel quel.
+La géolocalisation du navigateur n'est autorisée qu'en https ou sur `localhost`. Depuis un téléphone sur le réseau local (http://192.168…), choisis ton quartier à la place.
+GitHub Pages fonctionne tel quel (https).
 
 ## Structure
 
@@ -42,14 +55,15 @@ index.html            coquille, polices, barre d'onglets
 css/tokens.css        couleurs, typos, tailles (clair + sombre)
 css/journal.css       papier, polaroïds, ruban adhésif, tickets, tampons
 css/components.css    boutons, listes, formulaires, onglets, Apple Pay simulé, carte
-js/app.js             routeur (#onglet/…), actions, rendu
-js/store.js           état local (localStorage) et préférences
-js/i18n.js            textes FR / EN, formats € / $ et dates
-js/data.js            données fictives
-js/art.js             illustrations SVG maison (pas de photos tierces)
-js/icons.js           icônes au trait
-js/applepay.js        feuille de paiement simulée
-js/views/*.js         les 5 onglets
+css/v2.css            à la une, alertes défilantes, cartes photo, anti-gaspi, points, passeport, accueil
+js/app.js             routeur (#onglet/…), actions, rendu, premier démarrage
+js/store.js           état local (localStorage), préférences, points
+js/geo.js             position, distances, tri du plus proche
+js/i18n.js            textes FR / EN, formats € / $, dates, distances
+js/data.js            lieux, rubriques, entraide, anti-gaspi, récompenses, classement
+js/photos.js          crédits des photos (généré)
+js/views/*.js         onglets + resident.js, passport.js, onboard.js
+img/p/                photos (Wikimedia Commons)
 sw.js                 hors-ligne (service worker)
 vendor/leaflet/       Leaflet 1.9.4 (carte)
 ```
@@ -58,7 +72,7 @@ Le nom de l'app (« Ansanm », *ensemble* en créole) est un nom de travail, mod
 
 ## Pistes pour la suite
 
-- Back-end (comptes, vraies fiches pros, modération de l'entraide).
+- Back-end (comptes, vraies fiches pros, modération de l'entraide, validation des aides par les deux parties).
 - Paiement réel (Apple Pay / Stripe) et agenda de réservation côté pros.
 - Messagerie entre voisins, notifications d'alertes (cyclones, coupures).
-- Photos réelles des lieux, avis vérifiés, côté néerlandais (Sint Maarten).
+- Avis vérifiés, photos fournies par les commerçants.

@@ -1,12 +1,16 @@
-// Onglet Discover : accueil, rubriques, fiches et réservation.
-import { state, toggleIn } from '../store.js';
-import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, fmtCur, price } from '../i18n.js';
+// Onglet Discover : à la une, alertes, rubriques, sections par catégorie, fiches et réservation.
+import { state, toggleIn, isResident } from '../store.js';
+import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, fmtCur, price, money, fmtKm } from '../i18n.js';
 import { icon } from '../icons.js';
-import { art } from '../art.js';
-import { APP, PLACES, RUBRICS, ALERTS, WEATHER, UNITS, byId } from '../data.js';
-import { topbar, toast, rubric, stars, priceLine, eventDays, directionsUrl, placeCard, stepper, norm } from '../ui.js';
+import { APP, PLACES, RUBRICS, ALERTS, WEATHER, UNITS, GASPI, POSTS, ADS, STAMP_RADIUS_KM, byId } from '../data.js';
+import { topbar, toast, rubric, stars, priceLine, eventDays, directionsUrl, placeCard, photoCard, placePhoto, photo, photoCredit, stepper, norm, mi, dist } from '../ui.js';
+import { byDistance, distOf, nearestArea, locate } from '../geo.js';
 
 let draft = { id: null, date: null, qty: 1 };
+let sub = 'all';
+let subFor = null;
+
+const STAMPABLE = ['beach', 'sight', 'food', 'trip', 'shop'];
 
 export function render(r) {
   if (r.name === 'place') return renderPlace(r.parts[1]);
@@ -26,43 +30,100 @@ function eventRow(p) {
   </a></li>`;
 }
 
-function polaroid(p, i) {
-  return `<a class="polaroid" role="listitem" href="#place/${p.id}" style="--rot:${i % 2 ? 1.2 : -1.2}deg">
-    ${p.tag ? `<span class="sticky hand">${esc(L(p.tag))}</span>` : ''}
-    <span class="polaroid__img">${art(p.art)}</span>
-    <span class="polaroid__cap"><b>${esc(L(p.name))}</b><span class="polaroid__meta">${esc(p.area)}</span><span class="price">${priceLine(p)}</span></span>
+/* ---------- À la une ---------- */
+function featCard(p, i) {
+  return `<a class="feat__card" href="#place/${p.id}" aria-label="${esc(L(p.name))}" data-i="${i}">
+    ${placePhoto(p, { eager: i === 0 })}
+    <span class="feat__shade" aria-hidden="true"></span>
+    ${p.tag ? `<span class="sticky hand feat__tag">${esc(L(p.tag))}</span>` : ''}
+    <span class="feat__txt">
+      <span class="feat__kicker">${esc(L(rubric(p.cat).label))}</span>
+      <b class="feat__name">${esc(L(p.name))}</b>
+      <span class="feat__meta">${mi('pin', esc(p.area))} · ${fmtKm(distOf(p))} · ${priceLine(p)}</span>
+    </span>
   </a>`;
 }
 
+function featured() {
+  const list = PLACES.filter((p) => p.featured);
+  return `<section class="feat" aria-roledescription="carousel" aria-label="${t('featured')}">
+    <p class="feat__label"><span class="stamp stamp--sm">${t('featured')}</span> <span class="hand hand--note">${t('featured_note')}</span></p>
+    <div class="feat__track" id="feat-track">${list.map(featCard).join('')}</div>
+    <div class="feat__dots" role="group" aria-label="${t('featured')}">${list.map((p, i) =>
+      `<button class="feat__dot" data-act="featGo" data-i="${i}" aria-label="${esc(L(p.short || p.name))}" aria-current="${i === 0}"></button>`).join('')}</div>
+  </section>`;
+}
+
+/* ---------- Bandeau d'alertes qui défile ---------- */
+function ticker() {
+  const items = ALERTS.map((a) => `<span class="ticker__item ticker__item--${a.level}">${icon(a.level === 'orange' ? 'alert' : 'info', 20)}<b>${esc(L(a.title))}</b><span class="muted">· ${esc(L(a.when))}</span></span>`).join('');
+  const secs = Math.max(14, ALERTS.length * 7);
+  return `<a class="ticker" href="#infos" aria-label="${tn('alerts_n', ALERTS.length)} : ${esc(ALERTS.map((a) => L(a.title)).join(' ; '))}">
+    <span class="ticker__badge" aria-hidden="true">${icon('alert', 22)}<b>${ALERTS.length}</b></span>
+    <span class="ticker__win" aria-hidden="true"><span class="ticker__track" style="--secs:${secs}s">
+      <span class="ticker__group">${items}</span><span class="ticker__group ticker__dup">${items}</span></span></span>
+  </a>`;
+}
+
+/* ---------- Annonces proches (résidents) ---------- */
+function nearAds() {
+  const gaspi = GASPI.filter((g) => (g.left - (state.gaspiTaken[g.id] || 0)) > 0).map((g) => ({
+    o: g, href: '#island/gaspi', icon: 'leaf', kind: t('kind_gaspi'), title: `${L(g.title)} · ${g.shop}`, right: `<b class="price">${money(g.price)}</b>`,
+  }));
+  const help = [...state.posts, ...POSTS].filter((p) => !p.mine).map((p) => ({
+    o: p, href: '#island/help', icon: { need: 'hand', offer: 'heart', ride: 'car' }[p.type], kind: t(`type_${p.type}`), title: L(p.title),
+    right: p.pay ? `<b class="price">${money(p.pay)}</b>` : p.pts ? `<b class="pts">+${p.pts} pts</b>` : '',
+  }));
+  const ads = ADS.map((a) => ({ o: a, href: '#island/market', icon: 'tag', kind: t('kind_ad'), title: L(a.title), right: `<b class="price">${a.price ? money(a.price) : t('free_give')}</b>` }));
+  const list = [...gaspi, ...help, ...ads].sort((a, b) => distOf(a.o) - distOf(b.o)).slice(0, 5);
+  return `<h2 class="section-title">${t('ads_near')} <span class="hand hand--note">${t('around', { area: esc(nearestArea()) })}</span></h2>
+  <ul class="near-list">${list.map((x) => `<li><a class="near-row paper" href="${x.href}">
+    <span class="near-row__ico">${icon(x.icon, 22)}</span>
+    <span class="near-row__txt"><span class="kicker">${esc(x.kind)}</span><b>${esc(x.title)}</b>${dist(x.o)}</span>
+    <span class="near-row__right">${x.right}</span></a></li>`).join('')}</ul>
+  <a class="btn btn-ghost btn-block spaced-sm" href="#island">${icon('palm')} ${t('see_all_ads')}</a>`;
+}
+
+function catSection(cat) {
+  const rb = rubric(cat);
+  const list = byDistance(PLACES.filter((p) => p.cat === cat)).slice(0, 8);
+  return `<div class="sec-head"><h2 class="section-title">${icon(rb.icon, 24)} ${L(rb.label)}</h2>
+    <a class="link-all" href="#discover/${cat}">${t('see_all')} ${icon('chevron', 18)}</a></div>
+  <div class="hscroll hscroll--cards" role="list">${list.map(photoCard).join('')}</div>`;
+}
+
 function renderHome() {
-  const al = ALERTS[0];
-  const featured = PLACES.filter((p) => p.featured);
+  const res = isResident();
+  const near = byDistance(PLACES.filter((p) => p.cat !== 'event' && p.cat !== 'craft')).slice(0, 6);
   return `
-  <header class="hero">
-    <p class="brand"><span class="brand__mark">${APP.name}</span><span class="hand brand__tag">${t('tagline')}</span></p>
-    <h1 class="title title--xl">${t('hello')}<br><span class="title__sub">${t('today_in')}</span></h1>
-    <p class="weather">${icon('sun', 22)}<span>${t('weather', WEATHER)}</span></p>
+  <header class="home-head">
+    <p class="brand"><span class="brand__mark">${APP.name}</span>
+      <button class="loc-pill" data-act="relocate" aria-label="${t('loc_update')}">${icon('locate', 20)}<span>${esc(state.loc?.area || nearestArea())}</span></button></p>
+    <p class="hello"><b>${t('hello')}</b> <span class="weather">${icon('sun', 20)}<span>${t('weather', WEATHER)}</span></span></p>
   </header>
-  <a class="alert-strip" href="#infos">${icon('alert', 26)}<span><b>${esc(L(al.title))}</b><br><span class="muted">${esc(L(al.when))}</span></span>${icon('chevron', 22)}</a>
+  ${featured()}
+  ${ticker()}
   <label class="search">${icon('search', 24)}<span class="sr-only">${t('search')}</span>
     <input type="search" data-search placeholder="${t('search_ph')}" autocomplete="off" enterkeyhint="search"></label>
   <div id="search-results" hidden></div>
   <div id="home-main">
-    <h2 class="section-title">${t('what_todo')}</h2>
-    <div class="tiles">${RUBRICS.map((rb) => {
-      const n = PLACES.filter((p) => p.cat === rb.id).length;
-      return `<a class="tile" href="#discover/${rb.id}">
-        <span class="tile__icon tile__icon--${rb.id}">${icon(rb.icon, 30)}</span>
-        <span class="tile__label">${L(rb.label)}</span>
-        <span class="tile__count">${t(rb.id === 'event' ? 'n_events' : 'n_places', { n })}</span></a>`;
-    }).join('')}</div>
-    <h2 class="section-title">${t('featured')} <span class="hand hand--note">${t('featured_note')}</span></h2>
-    <div class="hscroll" role="list">${featured.map(polaroid).join('')}</div>
+    <nav class="rtiles" aria-label="${t('what_todo')}">${RUBRICS.map((rb) => `<a class="rtile" href="#discover/${rb.id}">
+        <span class="rtile__img">${photo(rb.ph, { fallback: 'beach' })}</span>
+        <span class="rtile__label">${L(rb.label)}</span></a>`).join('')}</nav>
+    ${res ? nearAds() : ''}
+    <div class="sec-head"><h2 class="section-title">${icon('locate', 24)} ${t('near_places')}</h2></div>
+    <div class="hscroll hscroll--cards" role="list">${near.map(photoCard).join('')}</div>
+    ${catSection('beach')}
+    ${catSection('food')}
+    ${catSection('trip')}
+    ${catSection('sight')}
     <h2 class="section-title">${t('this_week')}</h2>
     <ul class="events">${events().slice(0, 3).map(eventRow).join('')}</ul>
-    <a class="promo paper tape tape--lagoon" href="#island">
-      <span class="promo__icon">${icon('users', 30)}</span>
-      <span><b>${t('promo_title')}</b><br>${t('promo_text')}</span>${icon('chevron', 24)}</a>
+    ${res
+      ? `<a class="promo paper tape tape--lagoon" href="#island/points"><span class="promo__icon">${icon('coin', 30)}</span>
+          <span><b>${t('promo_res_title', { n: state.points })}</b><br>${t('promo_res_text')}</span>${icon('chevron', 24)}</a>`
+      : `<a class="promo paper tape tape--lagoon" href="#island/passport"><span class="promo__icon">${icon('passport', 30)}</span>
+          <span><b>${t('promo_tour_title')}</b><br>${t('promo_tour_text')}</span>${icon('chevron', 24)}</a>`}
   </div>`;
 }
 
@@ -72,24 +133,39 @@ export function search(q) {
   if (!box || !main) return;
   const n = norm(q.trim());
   if (n.length < 2) { box.hidden = true; main.hidden = false; return; }
-  const res = PLACES.filter((p) =>
-    norm([p.name.fr, p.name.en, p.area, L(p.desc), p.kw || '', L(rubric(p.cat).label)].join(' ')).includes(n));
+  const res = byDistance(PLACES.filter((p) =>
+    norm([p.name.fr, p.name.en, p.area, L(p.desc), p.kw || '', L(rubric(p.cat).label)].join(' ')).includes(n)));
   box.hidden = false;
   main.hidden = true;
-  box.innerHTML = `<h2 class="section-title">${tn('results', res.length)}</h2>` +
+  box.innerHTML = `<h2 class="section-title">${tn('results', res.length)} <span class="hand hand--note">${t('closest_first')}</span></h2>` +
     (res.length ? `<div class="list">${res.map(placeCard).join('')}</div>` : `<p class="paper empty">${t('no_results')}</p>`);
 }
 
+/* ---------- Rubrique : sous-catégories, du plus proche au plus loin ---------- */
 function renderRubric(id) {
   const rb = rubric(id);
   if (!rb) return notFound();
-  const list = PLACES.filter((p) => p.cat === id);
+  if (subFor !== id) { sub = 'all'; subFor = id; }
+  const all = PLACES.filter((p) => p.cat === id);
   if (id === 'event') {
-    return `${topbar({ title: L(rb.label), back: '#discover', note: t('n_events', { n: list.length }) })}
+    return `${topbar({ title: L(rb.label), back: '#discover', note: t('n_events', { n: all.length }) })}
       <ul class="events">${events().map(eventRow).join('')}</ul>`;
   }
-  return `${topbar({ title: L(rb.label), back: '#discover', note: t('n_places', { n: list.length }) })}
-    <div class="list">${list.map(placeCard).join('')}</div>`;
+  const chips = rb.subs.length ? `<div class="chips" role="group" aria-label="${t('categories')}">
+    <button class="chip" data-act="rubSub" data-s="all" aria-pressed="${sub === 'all'}">${t('f_all')}</button>
+    ${rb.subs.map(([s, lbl]) => `<button class="chip" data-act="rubSub" data-s="${s}" aria-pressed="${sub === s}">${L(lbl)} <span class="chip__n">${all.filter((p) => p.sub === s).length}</span></button>`).join('')}
+  </div>` : '';
+  let body;
+  if (rb.subs.length && sub === 'all') {
+    body = rb.subs.map(([s, lbl]) => {
+      const list = byDistance(all.filter((p) => p.sub === s));
+      return list.length ? `<h2 class="section-title section-title--group">${L(lbl)}</h2><div class="list">${list.map(placeCard).join('')}</div>` : '';
+    }).join('');
+  } else {
+    body = `<div class="list">${byDistance(rb.subs.length ? all.filter((p) => p.sub === sub) : all).map(placeCard).join('')}</div>`;
+  }
+  return `${topbar({ title: L(rb.label), back: '#discover', note: `${t('n_places', { n: all.length })} · ${t('closest_first')}` })}
+    ${chips}${body}`;
 }
 
 function notFound() {
@@ -119,21 +195,19 @@ function bookingBox(p) {
   </section>`;
 }
 
-function visitBox(p) {
-  if (p.cat === 'event') {
-    return `<section class="paper visit">
-      <p class="lead">${icon('check', 22)} ${t('event_free')}</p>
-      <a class="btn btn-ghost btn-block" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
-    </section>`;
-  }
+// Tampon du passeport : sur place (moins de 400 m) ou déclaratif.
+function stampBox(p) {
   const has = state.stamps.includes(p.id);
+  const d = distOf(p);
+  const onSite = d <= STAMP_RADIUS_KM;
   return `<section class="paper visit tape" aria-labelledby="vb-title">
-    <h2 id="vb-title" class="section-title section-title--sm">${t('journal_box')}</h2>
+    <h2 id="vb-title" class="section-title section-title--sm">${icon('passport', 22)} ${t('passport_box')}</h2>
     ${p.priceRange ? `<p class="price-big">${priceLine(p)} <span class="unit">${t('per_dish')}</span></p>` : ''}
     ${has
       ? `<p class="stamp-earned"><span class="stamp">${icon('check', 20)} ${t('stamp_ok')}</span></p><p class="muted">${t('stamp_ok_text')}</p>`
-      : `<p>${t('stamp_cta_text')}</p><button class="btn btn-lagoon btn-block" data-act="addStamp" data-id="${p.id}">${icon('stamp')} ${t('stamp_cta')}</button>`}
-    <a class="btn btn-ghost btn-block" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
+      : onSite
+        ? `<p>${t('stamp_here_text')}</p><button class="btn btn-primary btn-block" data-act="addStamp" data-id="${p.id}">${icon('stamp')} ${t('stamp_here')}</button>`
+        : `<p>${t('stamp_far', { d: fmtKm(d) })}</p><button class="btn btn-lagoon btn-block" data-act="addStamp" data-id="${p.id}">${icon('stamp')} ${t('stamp_cta')}</button>`}
   </section>`;
 }
 
@@ -143,19 +217,21 @@ function renderPlace(id) {
   if (draft.id !== id) draft = { id, date: isoDay(1), qty: p.unit === 'pers' ? 2 : 1 };
   const fav = state.favs.includes(id);
   const rb = rubric(p.cat);
+  const subLbl = rb.subs.find(([s]) => s === p.sub)?.[1];
   const when = p.cat === 'event'
     ? `${fmtDate(dayFromToday(eventDays(p)), { weekday: 'long', day: 'numeric', month: 'long' })} · ${L(p.hours)}`
     : L(p.hours);
   return `${topbar({ back: `#discover/${p.cat}` })}
   <article class="place">
     <figure class="polaroid polaroid--hero tape">
-      <span class="polaroid__img">${art(p.art, L(p.name))}</span>
-      ${p.tag ? `<figcaption class="sticky hand">${esc(L(p.tag))}</figcaption>` : ''}
+      <span class="polaroid__img">${placePhoto(p, { alt: L(p.name), eager: true })}</span>
+      ${p.tag ? `<span class="sticky hand">${esc(L(p.tag))}</span>` : ''}
+      <figcaption>${photoCredit(p.ph)}</figcaption>
     </figure>
-    <p class="kicker">${L(rb.label)}</p>
+    <p class="kicker">${L(rb.label)}${subLbl ? ` · ${L(subLbl)}` : ''}</p>
     <h1 class="title">${esc(L(p.name))}</h1>
     <ul class="facts">
-      <li>${icon('pin')} <span>${esc(p.area)}</span></li>
+      <li>${icon('pin')} <span>${esc(p.area)} · <b>${t('dist_from_you', { d: fmtKm(distOf(p)) })}</b></span></li>
       <li>${icon(p.cat === 'event' ? 'calendar' : 'clock')} <span>${esc(when)}</span></li>
       ${p.langs ? `<li>${icon('globe')} <span>${t('langs')} : ${p.langs.join(' · ')}</span></li>` : ''}
       ${p.rating ? `<li>${stars(p.rating, p.reviews)}</li>` : ''}
@@ -165,11 +241,36 @@ function renderPlace(id) {
       <button class="btn ${fav ? 'btn-done' : 'btn-ghost'}" data-act="toggleFav" data-id="${id}" aria-pressed="${fav}">${icon('heart')} ${fav ? t('fav_on') : t('fav_add')}</button>
       <a class="btn btn-ghost" href="#map/${id}">${icon('map')} ${t('see_map')}</a>
     </div>
-    ${p.price ? bookingBox(p) : visitBox(p)}
+    ${p.price ? bookingBox(p) : ''}
+    ${STAMPABLE.includes(p.cat) ? stampBox(p) : ''}
+    ${p.cat === 'event' ? `<section class="paper visit"><p class="lead">${icon('check', 22)} ${t('event_free')}</p></section>` : ''}
+    <a class="btn btn-ghost btn-block spaced-sm" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
   </article>`;
 }
 
+// Carrousel « À la une » : le point actif suit le défilement.
+export function mount() {
+  const track = document.getElementById('feat-track');
+  if (!track) return;
+  const dots = [...document.querySelectorAll('.feat__dot')];
+  let raf = 0;
+  track.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const i = Math.round(track.scrollLeft / Math.max(1, track.firstElementChild?.offsetWidth || 1));
+      dots.forEach((d, k) => d.setAttribute('aria-current', String(k === i)));
+    });
+  }, { passive: true });
+}
+
 export const actions = {
+  featGo(d) {
+    const track = document.getElementById('feat-track');
+    const card = track?.children[Number(d.i)];
+    if (card) track.scrollTo({ left: card.offsetLeft - track.offsetLeft, behavior: 'smooth' });
+    return false;
+  },
+  rubSub(d) { sub = d.s; },
   pickDate(d) { draft.date = d.date; },
   draftQty(d) { draft.qty = Math.min(20, Math.max(1, draft.qty + Number(d.d))); },
   addToCart(d) {
@@ -182,6 +283,20 @@ export const actions = {
   toggleFav(d) { toggleIn(state.favs, d.id); },
   addStamp(d) {
     if (!state.stamps.includes(d.id)) state.stamps.push(d.id);
-    toast(`${icon('stamp', 22)}<span>${t('stamp_added')}</span>`);
+    toast(`${icon('stamp', 22)}<span>${t('stamp_added')}</span><a class="toast__link" href="#island/passport">${t('see_passport')}</a>`);
+  },
+  relocate() {
+    relocateFlow();
+    return false;
   },
 };
+
+// Relance la géolocalisation et explique le résultat.
+export async function relocateFlow(after) {
+  toast(`${icon('locate', 22)}<span>${t('loc_searching')}</span>`);
+  const res = await locate();
+  const msg = { ok: t('loc_ok', { area: state.loc?.area || '' }), away: t('loc_away'), denied: t('loc_denied'), unavailable: t('loc_unavailable') }[res];
+  toast(`${icon(res === 'ok' ? 'check' : 'info', 22)}<span>${msg}</span>`);
+  window.dispatchEvent(new CustomEvent('ansanm:rerender'));
+  after?.(res);
+}

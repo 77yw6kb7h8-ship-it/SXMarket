@@ -8,9 +8,10 @@ import * as MapView from './views/map.js';
 import * as Island from './views/myisland.js';
 import * as Cart from './views/cart.js';
 import * as Infos from './views/infos.js';
+import * as Onboard from './views/onboard.js';
 
 const VIEWS = { discover: Discover, place: Discover, map: MapView, island: Island, cart: Cart, infos: Infos };
-const ACTIONS = { ...Discover.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions };
+const ACTIONS = { ...Discover.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions, ...Onboard.actions };
 
 const TABS = [
   { id: 'discover', icon: 'compass', key: 'tab_discover' },
@@ -41,10 +42,20 @@ function renderTabs(r) {
 
 function render({ keepScroll = false } = {}) {
   const r = route();
-  const View = VIEWS[r.name];
   const main = document.getElementById('main');
   const y = window.scrollY;
   MapView.unmount();
+  // Premier démarrage : choix du profil et de la position, sans barre d'onglets.
+  const nav = document.getElementById('tabbar');
+  if (!state.profile) {
+    main.innerHTML = Onboard.render();
+    nav.hidden = true;
+    document.title = APP.full;
+    window.scrollTo(0, keepScroll ? y : 0);
+    return;
+  }
+  nav.hidden = false;
+  const View = VIEWS[r.name];
   main.innerHTML = View.render(r);
   View.mount?.(r);
   renderTabs(r);
@@ -73,7 +84,12 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('select[data-bind]')) Island.bind(e.target);
+  else if (e.target.matches('[data-onb-area]')) Onboard.pickArea(e.target);
+  else if (e.target.matches('[data-set-area]')) { Infos.setAreaFrom(e.target); save(); render({ keepScroll: true }); }
 });
+
+// Rafraîchit l'écran après une action asynchrone (géolocalisation…).
+window.addEventListener('ansanm:rerender', () => { save(); render({ keepScroll: true }); });
 
 window.addEventListener('hashchange', () => {
   const r = route();

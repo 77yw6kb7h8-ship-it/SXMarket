@@ -1,18 +1,31 @@
-// Onglet My Island (SXM) : entraide, marché local, associations, carnet de voyage.
-import { state, toggleIn } from '../store.js';
-import { t, tn, L, esc, money, fmtNum } from '../i18n.js';
+// Onglet My Island (SXM) : rubriques adaptées au profil (résident ou touriste).
+import { state, isResident } from '../store.js';
+import { t, L, esc, money, fmtNum, dateLong } from '../i18n.js';
 import { icon } from '../icons.js';
 import { art } from '../art.js';
-import { POSTS, PRODUCTS, ADS, ASSOS, AREAS, MUST, byId } from '../data.js';
-import { topbar, toast, rubric, placeCard, mi } from '../ui.js';
+import { PRODUCTS, ADS, ASSOS, AREAS, REWARDS, byId } from '../data.js';
+import { topbar, toast, placeCard, mi, photo, dist } from '../ui.js';
+import { byDistance } from '../geo.js';
 import { paidTicket } from './cart.js';
+import * as Res from './resident.js';
+import { passport } from './passport.js';
 
-const SECTIONS = [
-  { id: 'help', icon: 'users', key: 'sec_help' },
-  { id: 'market', icon: 'store', key: 'sec_market' },
-  { id: 'assos', icon: 'heart', key: 'sec_assos' },
-  { id: 'journal', icon: 'book', key: 'sec_journal' },
-];
+const SECTIONS = {
+  resident: [
+    { id: 'help', icon: 'users', key: 'sec_help' },
+    { id: 'gaspi', icon: 'leaf', key: 'sec_gaspi' },
+    { id: 'points', icon: 'trophy', key: 'sec_points' },
+    { id: 'market', icon: 'store', key: 'sec_market' },
+    { id: 'assos', icon: 'heart', key: 'sec_assos' },
+    { id: 'journal', icon: 'book', key: 'sec_journal' },
+  ],
+  tourist: [
+    { id: 'passport', icon: 'passport', key: 'sec_passport' },
+    { id: 'market', icon: 'store', key: 'sec_market' },
+    { id: 'assos', icon: 'heart', key: 'sec_assos' },
+    { id: 'journal', icon: 'book', key: 'sec_journal' },
+  ],
+};
 
 const TYPES = [
   { id: 'need', icon: 'hand', key: 'ft_need' },
@@ -21,8 +34,10 @@ const TYPES = [
   { id: 'sell', icon: 'tag', key: 'ft_sell' },
 ];
 
-const blankForm = (type = 'need', step = 1) => ({ step, type, title: '', area: 'Marigot', when: '', price: '', error: '' });
+const blankForm = (type = 'need', step = 1) => ({ step, type, title: '', area: state.loc?.area && AREAS[state.loc.area] ? state.loc.area : 'Marigot', when: '', price: '', reward: 'free', pay: '', error: '' });
 let form = blankForm();
+
+const sections = () => SECTIONS[isResident() ? 'resident' : 'tourist'];
 
 // Appelé par le routeur quand on arrive sur une nouvelle adresse.
 export function enter(r) {
@@ -33,68 +48,34 @@ export function enter(r) {
 }
 
 export function render(r) {
-  const s = r.parts[1] || 'help';
+  const list = sections();
+  const s = r.parts[1] || list[0].id;
   if (s === 'new') return renderForm();
-  const body = { help, market, assos, journal }[s] || help;
-  return `${topbar({ title: t('tab_island_long'), note: t('island_note') })}
-  <nav class="segnav" aria-label="${t('island_sections')}">${SECTIONS.map((x) =>
-    `<a class="segnav__item" href="#island/${x.id}" ${s === x.id || (!SECTIONS.some((y) => y.id === s) && x.id === 'help') ? 'aria-current="page"' : ''}>${icon(x.icon, 22)}<span>${t(x.key)}</span></a>`).join('')}</nav>
+  const views = { help: Res.help, gaspi: Res.gaspi, points: Res.points, passport, market, assos, journal };
+  const body = views[s] || views[list[0].id];
+  const cur = views[s] ? s : list[0].id;
+  return `${topbar({ title: t('tab_island_long'), note: t(isResident() ? 'island_note_res' : 'island_note_tour') })}
+  <nav class="segnav segnav--${list.length}" aria-label="${t('island_sections')}">${list.map((x) =>
+    `<a class="segnav__item" href="#island/${x.id}" ${cur === x.id ? 'aria-current="page"' : ''}>${icon(x.icon, 22)}<span>${t(x.key)}</span></a>`).join('')}</nav>
   ${body()}`;
-}
-
-/* ---------- Entraide ---------- */
-function postCard(p) {
-  const helping = state.helping.includes(p.id);
-  const n = (p.helpers || 0) + (helping ? 1 : 0);
-  const typeIcon = { need: 'hand', offer: 'heart', ride: 'car' }[p.type];
-  const cta = {
-    need: [t('i_can_help'), t('helping_yes')],
-    offer: [t('interested'), t('interested_yes')],
-    ride: [t('book_seat'), t('seat_yes')],
-  }[p.type];
-  return `<li class="post paper">
-    <p class="badges"><span class="badge-type badge-type--${p.type}">${icon(typeIcon, 18)} ${t(`type_${p.type}`)}</span>
-      ${p.timebank ? `<span class="badge-type badge-type--time">${icon('clock', 18)} ${t('timebank')}</span>` : ''}</p>
-    <h3 class="post__title">${esc(L(p.title))}</h3>
-    <p class="meta">${mi('pin', esc(p.area))} ${mi('clock', esc(L(p.when)))} ${mi('user', `${esc(p.author)}${p.mine ? ` (${t('you')})` : ''}`)}</p>
-    <p class="post__count hand">${n ? tn('n_people', n) : t('no_people')}</p>
-    ${p.mine
-      ? `<button class="btn btn-ghost btn-block" data-act="deletePost" data-id="${p.id}">${icon('trash')} ${t('delete_post')}</button>`
-      : `<button class="btn ${helping ? 'btn-done' : 'btn-lagoon'} btn-block" data-act="toggleHelp" data-id="${p.id}" aria-pressed="${helping}">
-          ${helping ? icon('check') : icon(typeIcon)} ${helping ? cta[1] : cta[0]}</button>`}
-  </li>`;
-}
-
-function help() {
-  const posts = [...state.posts, ...POSTS];
-  return `<section class="paper intro tape">
-    <h2 class="section-title section-title--sm">${t('help_title')}</h2>
-    <p>${t('help_text')}</p>
-    <div class="btn-stack">
-      <a class="btn btn-primary btn-block" href="#island/new/need">${icon('hand')} ${t('ask_help')}</a>
-      <a class="btn btn-lagoon btn-block" href="#island/new/offer">${icon('heart')} ${t('offer_help')}</a>
-    </div>
-  </section>
-  <h2 class="section-title">${t('near_you')}</h2>
-  <ul class="posts">${posts.map(postCard).join('')}</ul>`;
 }
 
 /* ---------- Marché ---------- */
 function market() {
-  const ads = [...state.market, ...ADS];
+  const ads = byDistance([...state.market, ...ADS]);
   return `<h2 class="section-title">${t('local_products')} <span class="hand hand--note">${t('made_here')}</span></h2>
   <div class="grid-2">${PRODUCTS.map((m) => `<article class="product paper">
-      <span class="product__img">${art(m.art)}</span>
+      <span class="product__img">${photo(m.ph, { fallback: m.art })}</span>
       <h3 class="product__name">${esc(L(m.name))}</h3>
       <p class="meta">${esc(m.seller)}</p>
       <p class="price">${money(m.price)}</p>
       <button class="btn btn-primary btn-block" data-act="addProduct" data-id="${m.id}">${icon('basket')} ${t('add')}</button>
     </article>`).join('')}</div>
-  <h2 class="section-title">${t('classifieds')}</h2>
+  <div class="sec-head"><h2 class="section-title">${t('classifieds')}</h2><span class="hand hand--note">${t('closest_first')}</span></div>
   <a class="btn btn-ghost btn-block" href="#island/new/sell">${icon('plus')} ${t('post_ad')}</a>
   <ul class="ads">${ads.map((a) => `<li class="ad paper">
       <h3 class="post__title">${esc(L(a.title))}</h3>
-      <p class="meta">${mi('pin', esc(a.area))} ${mi('user', `${esc(a.author)}${a.mine ? ` (${t('you')})` : ''}`)}</p>
+      <p class="meta">${mi('pin', esc(a.area))} ${dist(a)} ${mi('user', `${esc(a.author)}${a.mine ? ` (${t('you')})` : ''}`)}</p>
       <p class="price price--big">${a.price ? money(a.price) : t('free_give')}</p>
       ${a.mine
         ? `<button class="btn btn-ghost btn-block" data-act="deleteAd" data-id="${a.id}">${icon('trash')} ${t('delete_post')}</button>`
@@ -127,24 +108,22 @@ function assos() {
 
 /* ---------- Carnet ---------- */
 function journal() {
-  const got = MUST.filter((id) => state.stamps.includes(id));
   const favs = state.favs.map(byId).filter(Boolean);
-  const name = (p) => L(p.short || p.name);
   return `<section class="paper journal-head tape">
     <h2 class="section-title section-title--sm">${t('journal_title')}</h2>
-    <p class="hand hand--big">${t('journal_hand', { n: got.length, total: MUST.length })}</p>
+    <p class="hand hand--big">${t('journal_hand_n', { n: state.paid.length })}</p>
+    ${isResident() ? '' : `<a class="btn btn-lagoon btn-block" href="#island/passport">${icon('passport')} ${t('see_passport')}</a>`}
   </section>
-  <h2 class="section-title">${t('my_stamps')} <span class="muted small">${got.length} / ${MUST.length}</span></h2>
-  <ul class="stamps">${MUST.map((id, i) => {
-    const p = byId(id);
-    const on = state.stamps.includes(id);
-    return `<li><a class="stamp-cell ${on ? 'is-on' : ''}" href="#place/${id}" style="--r:${[-6, 4, -2, 7, -4, 3][i % 6]}deg">
-      <span class="stamp-cell__ring">${icon(rubric(p.cat).icon, 28)}</span>
-      <span class="stamp-cell__name">${esc(name(p))}</span>
-      <span class="sr-only">: ${on ? t('stamp_got') : t('stamp_missing')}</span></a></li>`;
-  }).join('')}</ul>
   <h2 class="section-title">${t('my_bookings')}</h2>
   ${state.paid.length ? `<ul class="tickets">${state.paid.map(paidTicket).join('')}</ul>` : `<p class="paper empty">${t('no_bookings')}</p>`}
+  ${state.vouchers.length ? `<h2 class="section-title">${t('my_vouchers')}</h2>
+  <ul class="tickets">${state.vouchers.map((v) => {
+    const r = REWARDS.find((x) => x.id === v.id);
+    return `<li class="ticket ticket--voucher"><div class="ticket__main"><span class="voucher__ico">${icon(r?.icon || 'gift', 30)}</span>
+      <div class="ticket__info"><p class="kicker">${t('voucher')}</p><h3 class="ticket__name">${esc(L(r?.title))}</h3>
+      <p class="meta">${mi('calendar', esc(dateLong(v.at.slice(0, 10))))}</p></div></div>
+      <div class="ticket__stub ticket__stub--paid"><span class="muted">${t('code')} <b>${esc(v.code)}</b></span></div></li>`;
+  }).join('')}</ul>` : ''}
   <h2 class="section-title">${t('my_favs')}</h2>
   ${favs.length ? `<div class="list">${favs.map(placeCard).join('')}</div>` : `<p class="paper empty">${t('no_favs')}</p>`}`;
 }
@@ -159,22 +138,31 @@ function steps() {
   }).join('')}</ol>`;
 }
 
+const payValue = () => Math.max(0, Math.round(Number(form.pay) || 0));
+
 function preview() {
   const sell = form.type === 'sell';
   const price = Number(form.price) || 0;
+  const rewardLine = form.type === 'need'
+    ? `<p class="badges">${form.reward === 'paid' && payValue()
+      ? `<span class="reward reward--pay">${icon('coin', 18)} ${t('paid_help', { amount: money(payValue()) })}</span>`
+      : `<span class="reward reward--pts">${icon('star', 18)} ${t('free_help_pts', { n: 50 })}</span>`}</p>` : '';
   return `<div class="post paper">
     <p class="badges"><span class="badge-type badge-type--${sell ? 'ride' : form.type}">${icon(TYPES.find((x) => x.id === form.type).icon, 18)} ${t(`ft_${form.type}`)}</span></p>
     <h3 class="post__title">${esc(form.title.trim())}</h3>
     <p class="meta">${mi('pin', esc(form.area))}${sell ? '' : ` ${mi('clock', esc(form.when.trim() || t('flexible')))}`}</p>
+    ${rewardLine}
     ${sell ? `<p class="price price--big">${price ? money(price) : t('free_give')}</p>` : ''}
   </div>`;
 }
 
 function renderForm() {
-  const head = `${topbar({ title: t('form_title'), back: form.type === 'sell' ? '#island/market' : '#island/help' })}${steps()}`;
+  const back = form.type === 'sell' ? '#island/market' : '#island/help';
+  const head = `${topbar({ title: t('form_title'), back })}${steps()}`;
+  const types = isResident() ? TYPES : TYPES.filter((x) => x.id === 'sell');
   if (form.step === 1) {
     return `${head}<h2 class="section-title">${t('form_s1')}</h2>
-    <div class="choice-list">${TYPES.map((tp) => `<button class="choice ${form.type === tp.id ? 'is-on' : ''}" data-act="formType" data-type="${tp.id}" aria-pressed="${form.type === tp.id}">
+    <div class="choice-list">${types.map((tp) => `<button class="choice ${form.type === tp.id ? 'is-on' : ''}" data-act="formType" data-type="${tp.id}" aria-pressed="${form.type === tp.id}">
       <span class="choice__icon">${icon(tp.icon, 28)}</span>
       <span><b>${t(tp.key)}</b><br><span class="muted">${t(`${tp.key}_hint`)}</span></span></button>`).join('')}</div>
     <button class="btn btn-primary btn-block spaced" data-act="formNext">${t('next')} ${icon('chevron', 22)}</button>`;
@@ -190,6 +178,12 @@ function renderForm() {
       ${sell
         ? `<label class="field"><span class="field-label">${t('f_price')}</span><input type="number" inputmode="decimal" min="0" step="1" data-bind="price" value="${esc(form.price)}" placeholder="0"></label>`
         : `<label class="field"><span class="field-label">${t('f_when')}</span><input type="text" data-bind="when" value="${esc(form.when)}" placeholder="${t('f_when_ph')}"></label>`}
+      ${form.type === 'need' ? `<p class="field-label" id="rw-l">${t('f_reward')}</p>
+        <div class="seg" role="group" aria-labelledby="rw-l">
+          <button class="seg__btn" data-act="formReward" data-v="free" aria-pressed="${form.reward === 'free'}">${t('f_reward_free')}</button>
+          <button class="seg__btn" data-act="formReward" data-v="paid" aria-pressed="${form.reward === 'paid'}">${t('f_reward_paid')}</button></div>
+        <p class="muted small">${form.reward === 'free' ? t('f_reward_free_hint') : t('f_reward_paid_hint')}</p>
+        ${form.reward === 'paid' ? `<label class="field"><span class="field-label">${t('f_pay')}</span><input type="number" inputmode="decimal" min="1" step="1" data-bind="pay" value="${esc(form.pay)}" placeholder="20"></label>` : ''}` : ''}
     </section>
     <div class="btn-row">
       <button class="btn btn-ghost" data-act="formBack">${icon('back', 22)} ${t('back')}</button>
@@ -213,9 +207,12 @@ export function bind(el) {
 }
 
 export const actions = {
+  ...Res.actions,
   formType(d) { form.type = d.type; },
+  formReward(d) { form.reward = d.v; },
   formNext() {
     if (form.step === 2 && form.title.trim().length < 3) { form.error = t('err_title'); return; }
+    if (form.step === 2 && form.type === 'need' && form.reward === 'paid' && !payValue()) { form.error = t('err_pay'); return; }
     form.error = '';
     form.step = Math.min(3, form.step + 1);
     window.scrollTo(0, 0);
@@ -227,14 +224,15 @@ export const actions = {
       state.market.unshift({ id, title: form.title.trim(), area: form.area, price: Math.max(0, Number(form.price) || 0), author: t('me'), mine: true });
       location.hash = '#island/market';
     } else {
-      state.posts.unshift({ id, type: form.type, title: form.title.trim(), area: form.area, when: form.when.trim() || t('flexible'), author: t('me'), mine: true, helpers: 0 });
+      const paid = form.type === 'need' && form.reward === 'paid';
+      state.posts.unshift({ id, type: form.type, title: form.title.trim(), area: form.area, when: form.when.trim() || t('flexible'), author: t('me'), mine: true, helpers: 0,
+        ...(paid ? { pay: payValue() } : form.type === 'need' ? { pts: 50 } : {}) });
       location.hash = '#island/help';
     }
     form = blankForm();
     toast(`${icon('check', 22)}<span>${t('published')}</span>`);
     return false;
   },
-  toggleHelp(d) { if (toggleIn(state.helping, d.id)) toast(`${icon('heart', 22)}<span>${t('thanks_help')}</span>`); },
   deletePost(d) { state.posts = state.posts.filter((p) => p.id !== d.id); },
   deleteAd(d) { state.market = state.market.filter((p) => p.id !== d.id); },
   addProduct(d) {
@@ -248,5 +246,9 @@ export const actions = {
     if (ex) ex.qty = Math.min(20, ex.qty + 1); else state.cart.push({ type: 'don', id: d.id, qty: 1 });
     toast(`${icon('heart', 22)}<span>${t('donated')}</span><a class="toast__link" href="#cart">${t('see_cart')}</a>`);
   },
-  toggleVolunteer(d) { if (toggleIn(state.volunteer, d.id)) toast(`${icon('users', 22)}<span>${t('volunteer_thanks')}</span>`); },
+  toggleVolunteer(d) {
+    const on = !state.volunteer.includes(d.id);
+    state.volunteer = on ? [...state.volunteer, d.id] : state.volunteer.filter((x) => x !== d.id);
+    if (on) toast(`${icon('users', 22)}<span>${t('volunteer_thanks')}</span>`);
+  },
 };

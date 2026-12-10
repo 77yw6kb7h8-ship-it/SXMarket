@@ -3,13 +3,21 @@ const KEY = 'ansanm-sxm-v1';
 
 const defaults = () => ({
   lang: 'fr', cur: 'EUR', theme: 'auto', big: false,
-  cart: [],          // {type:'book'|'product'|'don', id, date?, qty}
+  profile: null,     // 'resident' | 'tourist' (choisi au premier démarrage)
+  loc: null,         // { lat, lng, src: 'gps' | 'area', area }
+  cart: [],          // {type:'book'|'product'|'don'|'gaspi'|'reward', id, date?, qty}
   paid: [],          // lignes payées (simulation) avec ref, date, montant
   favs: [],
   stamps: ['fort-louis', 'timano'],
-  helping: [], volunteer: [],
+  helping: [], helped: [], volunteer: [],
   posts: [], market: [], // publications de l'utilisateur
   donations: {}, kit: [],
+  points: 320,       // points citoyens (solde de démo)
+  pointsLog: [{ pts: 320, key: 'log_welcome', at: null }],
+  wallet: 0,         // cagnotte en € issue de la conversion de points
+  useWallet: false,
+  vouchers: [],      // bons obtenus avec des points
+  gaspiTaken: {},    // paniers anti-gaspi déjà réservés (par id)
 });
 
 function load() {
@@ -45,3 +53,12 @@ export const toggleIn = (arr, v) => {
   if (i >= 0) arr.splice(i, 1); else arr.push(v);
   return i < 0;
 };
+
+// Points citoyens : ajoute (ou retire) des points et garde une trace.
+export function addPoints(pts, key, vars = {}) {
+  state.points = Math.max(0, state.points + pts);
+  state.pointsLog.unshift({ pts, key, vars, at: new Date().toISOString() });
+  state.pointsLog = state.pointsLog.slice(0, 30);
+}
+
+export const isResident = () => state.profile === 'resident';

@@ -2,8 +2,11 @@
 import { state, reset, applyPrefs, toggleIn } from '../store.js';
 import { t, L, esc, fmtCur, locale } from '../i18n.js';
 import { icon } from '../icons.js';
-import { ALERTS, EMERGENCY, PHARMACIES, FERRIES, KIT, RATE } from '../data.js';
+import { ALERTS, EMERGENCY, PHARMACIES, FERRIES, KIT, RATE, AREAS } from '../data.js';
 import { topbar, toast, directionsUrl } from '../ui.js';
+import { PHOTOS } from '../photos.js';
+import { setArea, nearestArea, byDistance } from '../geo.js';
+import { relocateFlow } from './discover.js';
 
 let armed = false; // réinitialisation en deux touches (pas de boîte de dialogue native)
 
@@ -19,6 +22,8 @@ function setting(key, label, opts) {
 
 export function render() {
   const ph = PHARMACIES.find((p) => p.onDuty);
+  const nearPh = byDistance(PHARMACIES)[0];
+  const myArea = state.loc?.area || nearestArea();
   return `${topbar({ title: t('tab_infos_long'), note: t('infos_note') })}
 
   <h2 class="section-title">${t('alerts')}</h2>
@@ -34,6 +39,7 @@ export function render() {
     <h2 class="section-title section-title--sm">${icon('cross', 22)} ${t('pharmacy_duty')}</h2>
     <p class="lead"><b>${esc(ph.name)}</b><br><span class="muted">${esc(ph.area)} · ${esc(L(ph.hours))}</span></p>
     <a class="btn btn-ghost btn-block" href="${directionsUrl(ph.lat, ph.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
+    ${nearPh.id !== ph.id ? `<p class="muted small">${t('nearest_pharmacy', { name: esc(nearPh.name) })}</p>` : ''}
   </section>
 
   <h2 class="section-title">${t('ferries')}</h2>
@@ -58,8 +64,16 @@ export function render() {
       <span class="check__box">${on ? icon('check', 22) : ''}</span><span>${L(k)}</span></button></li>`;
   }).join('')}</ul>
 
-  <section class="paper settings spaced">
+  <section class="paper settings spaced" id="settings">
     <h2 class="section-title section-title--sm">${t('settings')}</h2>
+    ${setting('profile', t('my_profile'), [['resident', t('profile_res')], ['tourist', t('profile_tour')]])}
+    <div class="setting">
+      <p class="field-label">${t('my_position')}</p>
+      <p class="muted">${state.loc?.src === 'gps' ? t('pos_gps', { area: esc(myArea) }) : t('pos_area', { area: esc(myArea) })}</p>
+      <button class="btn btn-ghost btn-block" data-act="infoLocate">${icon('locate')} ${t('locate_me')}</button>
+      <label class="field"><span class="field-label">${t('onb_pick_area')}</span>
+        <select data-set-area>${Object.keys(AREAS).map((a) => `<option ${a === myArea ? 'selected' : ''}>${esc(a)}</option>`).join('')}</select></label>
+    </div>
     ${setting('lang', t('language'), [['fr', 'Français'], ['en', 'English']])}
     ${setting('cur', t('currency'), [['EUR', '€ Euro'], ['USD', '$ Dollar']])}
     ${setting('theme', t('theme'), [['auto', t('auto')], ['light', t('light')], ['dark', t('dark')]])}
@@ -70,6 +84,9 @@ export function render() {
   <section class="paper spaced">
     <h2 class="section-title section-title--sm">${t('about')}</h2>
     <p>${t('about_text')}</p>
+    <details class="credits"><summary>${t('photo_credits')}</summary>
+      <ul>${Object.values(PHOTOS).map((c) => `<li><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.title)}</a> · ${esc(c.author)} · ${esc(c.lic)}</li>`).join('')}</ul>
+    </details>
     <button class="btn ${armed ? 'btn-danger' : 'btn-ghost'} btn-block" data-act="resetDemo">${icon(armed ? 'alert' : 'refresh')} ${armed ? t('reset_confirm') : t('reset')}</button>
   </section>`;
 }
@@ -79,7 +96,10 @@ export function convert(el) {
   if (out) out.textContent = convText(Math.max(0, Number(el.value) || 0));
 }
 
+export function setAreaFrom(el) { setArea(el.value); }
+
 export const actions = {
+  infoLocate() { relocateFlow(); return false; },
   setPref(d) { state[d.k] = d.v; applyPrefs(); },
   toggleBig() { state.big = !state.big; applyPrefs(); },
   toggleKit(d) { toggleIn(state.kit, Number(d.i)); },
