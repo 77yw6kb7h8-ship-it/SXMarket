@@ -304,3 +304,10 @@ img.ph { display: block; width: 100%; height: 100%; object-fit: cover; }
   .ticker__item { display: block; line-height: 1.35; }
   .ticker__item .ico { display: inline-block; vertical-align: -4px; margin-right: .3rem; }
 }
+
+/* Actualité du jour (À la une + page de détail) */
+.feat__card--news { outline: 3px solid var(--orange); outline-offset: -3px; }
+.news__list { margin: .4rem 0 0; padding-left: 1.2rem; display: grid; gap: .55rem; line-height: 1.45; }
+.news__traffic { border-left: 6px solid var(--coral); }
+.news__tip { margin: .8rem 0 0; font-weight: 700; color: var(--ink-strong); }
+.news__sources { list-style: none; margin: .4rem 0 .8rem; padding: 0; display: grid; gap: .5rem; }

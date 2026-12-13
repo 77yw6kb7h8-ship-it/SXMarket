@@ -75,7 +75,10 @@ const S = {
     map_aria: 'Carte de Saint-Martin', map_offline: 'Carte indisponible sans connexion. Utilise la liste ci-dessous.', map_list: 'Dans cette zone', pharmacy: 'Pharmacie', help_post: 'Entraide',
 
     // — v2 : profil, position, à la une, anti-gaspi, points, passeport —
-    featured: 'À la une', featured_note: 'nos coups de cœur', alerts_n: '{n} alertes en cours', alerts_n_one: '1 alerte en cours',
+    featured: 'À la une', featured_note: 'nos coups de cœur', featured_note_news: 'l’actu du jour et nos coups de cœur',
+    news: 'Actualité', news_today: 'aujourd’hui', news_read: 'Lire le programme', news_prog: 'Au programme', news_traffic: 'Circulation et stationnement', news_sources: 'Sources',
+    news_note: 'Informations publiques tirées des sources ci-dessus. Les horaires peuvent changer : suis les annonces de la préfecture.',
+    news_alerts: 'Voir toutes les alertes', news_details: 'Détails', news_photo_alt: 'La marina Fort-Louis, front de mer de Marigot', alerts_n: '{n} alertes en cours', alerts_n_one: '1 alerte en cours',
     kind_gaspi: 'Anti-gaspi', kind_ad: 'Petite annonce', ads_near: 'Annonces près de toi', around: 'autour de {area}',
     see_all_ads: 'Toutes les annonces', see_all: 'Tout voir', loc_update: 'Mettre à jour ma position', near_places: 'À découvrir près de toi',
     promo_res_title: 'Tu as {n} points citoyens', promo_res_text: 'Aide tes voisins, sauve des paniers et échange tes points.',
@@ -201,7 +204,10 @@ const S = {
     map_note: 'the island at a glance', filters: 'Map filters', f_all: 'All', f_beach: 'Beaches', f_food: 'Food', f_trip: 'Trips', f_help: 'Mutual aid', f_pharmacy: 'Pharmacies',
     map_aria: 'Map of Saint-Martin', map_offline: 'Map unavailable offline. Use the list below.', map_list: 'In this area', pharmacy: 'Pharmacy', help_post: 'Mutual aid',
 
-    featured: 'Featured', featured_note: 'our favourites', alerts_n: '{n} active alerts', alerts_n_one: '1 active alert',
+    featured: 'Featured', featured_note: 'our favourites', featured_note_news: 'today’s news and our favourites',
+    news: 'News', news_today: 'today', news_read: 'See the programme', news_prog: 'Programme', news_traffic: 'Traffic and parking', news_sources: 'Sources',
+    news_note: 'Public information from the sources above. Times may change: follow the prefecture’s announcements.',
+    news_alerts: 'See all alerts', news_details: 'Details', news_photo_alt: 'Fort Louis marina, Marigot waterfront', alerts_n: '{n} active alerts', alerts_n_one: '1 active alert',
     kind_gaspi: 'Anti-waste', kind_ad: 'Classified ad', ads_near: 'Posts near you', around: 'around {area}',
     see_all_ads: 'All posts', see_all: 'See all', loc_update: 'Update my location', near_places: 'To discover near you',
     promo_res_title: 'You have {n} citizen points', promo_res_text: 'Help neighbours, save food bags and trade your points.',

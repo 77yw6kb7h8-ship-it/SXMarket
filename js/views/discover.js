@@ -1,8 +1,8 @@
 // Onglet Discover : à la une, alertes, rubriques, sections par catégorie, fiches et réservation.
 import { state, toggleIn, isResident } from '../store.js';
-import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, fmtCur, price, money, fmtKm } from '../i18n.js';
+import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, dateLong, fmtCur, price, money, fmtKm } from '../i18n.js';
 import { icon } from '../icons.js';
-import { APP, PLACES, RUBRICS, ALERTS, WEATHER, UNITS, GASPI, POSTS, ADS, STAMP_RADIUS_KM, byId } from '../data.js';
+import { APP, PLACES, RUBRICS, activeAlerts, activeNews, newsById, WEATHER, UNITS, GASPI, POSTS, ADS, STAMP_RADIUS_KM, byId } from '../data.js';
 import { topbar, toast, rubric, stars, priceLine, eventDays, directionsUrl, placeCard, photoCard, placePhoto, photo, photoCredit, stepper, norm, mi, dist } from '../ui.js';
 import { byDistance, distOf, nearestArea, locate } from '../geo.js';
 
@@ -14,6 +14,7 @@ const STAMPABLE = ['beach', 'sight', 'food', 'trip', 'shop'];
 
 export function render(r) {
   if (r.name === 'place') return renderPlace(r.parts[1]);
+  if (r.name === 'news') return renderNews(r.parts[1]);
   if (r.parts[1]) return renderRubric(r.parts[1]);
   return renderHome();
 }
@@ -44,11 +45,27 @@ function featCard(p, i) {
   </a>`;
 }
 
+const newsWhen = (n) => (n.date === isoDay(0) ? t('news_today') : dateLong(n.date));
+
+function newsCard(n, i) {
+  return `<a class="feat__card feat__card--news" href="#news/${n.id}" aria-label="${esc(t('news'))} : ${esc(L(n.title))}" data-i="${i}">
+    ${photo(n.ph, { eager: i === 0 })}
+    <span class="feat__shade" aria-hidden="true"></span>
+    ${n.tag ? `<span class="sticky hand feat__tag">${esc(L(n.tag))}</span>` : ''}
+    <span class="feat__txt">
+      <span class="feat__kicker">${esc(t('news'))} · ${esc(newsWhen(n))}</span>
+      <b class="feat__name">${esc(L(n.title))}</b>
+      <span class="feat__meta">${mi('pin', esc(n.area))} · ${t('news_read')}</span>
+    </span>
+  </a>`;
+}
+
 function featured() {
-  const list = PLACES.filter((p) => p.featured);
+  const news = activeNews();
+  const list = [...news, ...PLACES.filter((p) => p.featured)];
   return `<section class="feat" aria-roledescription="carousel" aria-label="${t('featured')}">
-    <p class="feat__label"><span class="stamp stamp--sm">${t('featured')}</span> <span class="hand hand--note">${t('featured_note')}</span></p>
-    <div class="feat__track" id="feat-track">${list.map(featCard).join('')}</div>
+    <p class="feat__label"><span class="stamp stamp--sm">${t('featured')}</span> <span class="hand hand--note">${news.length ? t('featured_note_news') : t('featured_note')}</span></p>
+    <div class="feat__track" id="feat-track">${list.map((x, i) => (i < news.length ? newsCard(x, i) : featCard(x, i))).join('')}</div>
     <div class="feat__dots" role="group" aria-label="${t('featured')}">${list.map((p, i) =>
       `<button class="feat__dot" data-act="featGo" data-i="${i}" aria-label="${esc(L(p.short || p.name))}" aria-current="${i === 0}"></button>`).join('')}</div>
   </section>`;
@@ -56,6 +73,7 @@ function featured() {
 
 /* ---------- Bandeau d'alertes qui défile ---------- */
 function ticker() {
+  const ALERTS = activeAlerts();
   const items = ALERTS.map((a) => `<span class="ticker__item ticker__item--${a.level}">${icon(a.level === 'orange' ? 'alert' : 'info', 20)}<b>${esc(L(a.title))}</b><span class="muted">· ${esc(L(a.when))}</span></span>`).join('');
   const secs = Math.max(14, ALERTS.length * 7);
   return `<a class="ticker" href="#infos" aria-label="${tn('alerts_n', ALERTS.length)} : ${esc(ALERTS.map((a) => L(a.title)).join(' ; '))}">
@@ -245,6 +263,38 @@ function renderPlace(id) {
     ${STAMPABLE.includes(p.cat) ? stampBox(p) : ''}
     ${p.cat === 'event' ? `<section class="paper visit"><p class="lead">${icon('check', 22)} ${t('event_free')}</p></section>` : ''}
     <a class="btn btn-ghost btn-block spaced-sm" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
+  </article>`;
+}
+
+/* ---------- Actualité (page de détail) ---------- */
+function renderNews(id) {
+  const n = newsById(id);
+  if (!n) return notFound();
+  const li = (arr) => arr.map((x) => `<li>${esc(L(x))}</li>`).join('');
+  return `${topbar({ back: '#discover' })}
+  <article class="place news">
+    <figure class="polaroid polaroid--hero tape">
+      <span class="polaroid__img">${photo(n.ph, { alt: t('news_photo_alt'), eager: true })}</span>
+      ${n.tag ? `<span class="sticky hand">${esc(L(n.tag))}</span>` : ''}
+      <figcaption>${photoCredit(n.ph)}</figcaption>
+    </figure>
+    <p class="kicker">${esc(t('news'))} · ${esc(newsWhen(n))}</p>
+    <h1 class="title">${esc(L(n.title))}</h1>
+    <p class="lead">${esc(L(n.lead))}</p>
+    <section class="paper tape spaced">
+      <h2 class="section-title section-title--sm">${icon('calendar', 22)} ${t('news_prog')}</h2>
+      <ul class="news__list">${li(n.programme)}</ul>
+    </section>
+    <section class="paper news__traffic spaced">
+      <h2 class="section-title section-title--sm">${icon('alert', 22)} ${t('news_traffic')}</h2>
+      <ul class="news__list">${li(n.traffic)}</ul>
+      <p class="news__tip">${esc(L(n.tip))}</p>
+    </section>
+    ${n.live ? `<p class="lead">${icon('info', 20)} ${esc(L(n.live))}</p>` : ''}
+    <h2 class="section-title section-title--sm">${t('news_sources')}</h2>
+    <ul class="news__sources">${n.sources.map((s) => `<li><a class="btn btn-ghost btn-block" href="${esc(s.url)}" target="_blank" rel="noopener">${icon('globe', 20)} ${esc(s.name)}</a></li>`).join('')}</ul>
+    <p class="muted small">${t('news_note')}</p>
+    <a class="btn btn-primary btn-block spaced-sm" href="#infos">${icon('alert')} ${t('news_alerts')}</a>
   </article>`;
 }
 

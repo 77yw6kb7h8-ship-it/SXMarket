@@ -2,7 +2,7 @@
 import { state, reset, applyPrefs, toggleIn } from '../store.js';
 import { t, L, esc, fmtCur, locale } from '../i18n.js';
 import { icon } from '../icons.js';
-import { ALERTS, EMERGENCY, PHARMACIES, FERRIES, KIT, RATE, AREAS } from '../data.js';
+import { activeAlerts, EMERGENCY, PHARMACIES, FERRIES, KIT, RATE, AREAS } from '../data.js';
 import { topbar, toast, directionsUrl } from '../ui.js';
 import { PHOTOS } from '../photos.js';
 import { setArea, nearestArea, byDistance } from '../geo.js';
@@ -27,9 +27,9 @@ export function render() {
   return `${topbar({ title: t('tab_infos_long'), note: t('infos_note') })}
 
   <h2 class="section-title">${t('alerts')}</h2>
-  <ul class="alerts">${ALERTS.map((a) => `<li class="alert alert--${a.level} paper">
+  <ul class="alerts">${activeAlerts().map((a) => `<li class="alert alert--${a.level} paper">
     ${icon(a.level === 'orange' ? 'alert' : 'info', 28)}
-    <div><b>${esc(L(a.title))}</b><p class="muted">${esc(L(a.when))}</p></div></li>`).join('')}</ul>
+    <div><b>${esc(L(a.title))}</b><p class="muted">${esc(L(a.when))}</p>${a.news ? `<a class="link-all" href="#news/${a.news}">${t('news_details')} ${icon('chevron', 18)}</a>` : ''}</div></li>`).join('')}</ul>
 
   <h2 class="section-title">${t('emergency')}</h2>
   <div class="grid-2">${EMERGENCY.map((e) => `<a class="btn-call" href="tel:${e.num}">

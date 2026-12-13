@@ -1,6 +1,6 @@
 // Service worker : l'app fonctionne hors-ligne (utile pendant les coupures).
 // Fichiers de l'app : réseau d'abord, puis cache. Polices : cache d'abord. Tuiles de carte : réseau seulement.
-const VERSION = 'ansanm-v2';
+const VERSION = 'ansanm-v3';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/tokens.css', 'css/journal.css', 'css/components.css', 'css/v2.css',

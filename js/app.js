@@ -10,7 +10,7 @@ import * as Cart from './views/cart.js';
 import * as Infos from './views/infos.js';
 import * as Onboard from './views/onboard.js';
 
-const VIEWS = { discover: Discover, place: Discover, map: MapView, island: Island, cart: Cart, infos: Infos };
+const VIEWS = { discover: Discover, place: Discover, news: Discover, map: MapView, island: Island, cart: Cart, infos: Infos };
 const ACTIONS = { ...Discover.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions, ...Onboard.actions };
 
 const TABS = [
@@ -28,7 +28,7 @@ function route() {
 }
 
 function renderTabs(r) {
-  const current = r.name === 'place' ? 'discover' : r.name;
+  const current = (r.name === 'place' || r.name === 'news') ? 'discover' : r.name;
   const n = Cart.cartCount();
   const nav = document.getElementById('tabbar');
   nav.setAttribute('aria-label', t('main_nav'));

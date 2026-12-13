@@ -390,12 +390,56 @@ export const ASSOS = [
 ];
 export const DONATION = 5; // € par don
 
+// Actualités réelles et datées (affichées en tête d'« À la une » jusqu'à `until` inclus, puis masquées).
+export const NEWS = [
+  {
+    id: 'visite-president', date: '2026-12-13', until: '2026-12-13', ph: 'marigot', area: 'Marigot',
+    tag: { fr: 'Aujourd’hui', en: 'Today' },
+    title: { fr: 'Le président de la République à Saint-Martin', en: 'The French President visits Saint-Martin' },
+    short: { fr: 'Visite présidentielle', en: 'Presidential visit' },
+    lead: {
+      fr: 'Emmanuel Macron, accompagné de Brigitte Macron, termine aujourd’hui à Saint-Martin sa tournée aux Antilles (Martinique vendredi, Guadeloupe samedi), avant de rejoindre Miami pour le sommet du G20.',
+      en: 'Emmanuel Macron, with Brigitte Macron, ends his Caribbean tour (Martinique on Friday, Guadeloupe on Saturday) in Saint-Martin today, before flying to Miami for the G20 summit.',
+    },
+    programme: [
+      { fr: 'Inauguration du collège Soualiga, reconstruit après l’ouragan Irma (2017).', en: 'Opening of the Soualiga secondary school, rebuilt after Hurricane Irma (2017).' },
+      { fr: 'Rencontre avec la population sur le front de mer de Marigot (accès libre).', en: 'Meeting the public on the Marigot waterfront (open access).' },
+      { fr: 'Thèmes annoncés : bilan de la reconstruction, éducation, vie chère, sécurité et narcotrafic, sargasses.', en: 'Announced topics: rebuilding after Irma, education, cost of living, crime and drug trafficking, sargassum.' },
+    ],
+    traffic: [
+      { fr: 'Bellevue ↔ la Savane : perturbations de 11 h à 12 h, puis de 13 h 15 à 14 h 30.', en: 'Bellevue ↔ La Savane: disruption 11am–12pm, then 1:15pm–2:30pm.' },
+      { fr: 'Marigot ↔ Bellevue : perturbations de 13 h 15 à 17 h.', en: 'Marigot ↔ Bellevue: disruption 1:15pm–5pm.' },
+      { fr: 'Marigot : stationnement interdit boulevard de France, place du Marché et rue de Saint-James.', en: 'Marigot: no parking on Boulevard de France, Place du Marché and Rue de Saint-James.' },
+      { fr: 'Pour aller au front de mer : parkings du cimetière de Marigot, de la rue de la République et de Galisbay.', en: 'To reach the waterfront: car parks at Marigot cemetery, Rue de la République and Galisbay.' },
+    ],
+    tip: {
+      fr: 'La préfecture conseille d’éviter la voiture du milieu de matinée à la fin d’après-midi : des reports de circulation sont attendus sur les axes secondaires.',
+      en: 'The prefecture advises avoiding driving from mid-morning to late afternoon: knock-on traffic is expected on side roads.',
+    },
+    live: { fr: 'Édition spéciale et direct sur Outre-mer La 1ère, dès 11 h 45.', en: 'Special live coverage on Outre-mer La 1ère from 11:45am.' },
+    sources: [
+      { name: 'Élysée', url: 'https://www.elysee.fr/emmanuel-macron/deplacement-en-outre-mer' },
+      { name: 'Outre-mer La 1ère', url: 'https://la1ere.franceinfo.fr/guadeloupe/visite-d-emmanuel-macron-circulation-et-stationnement-reglementes-en-guadeloupe-samedi-et-a-saint-martin-dimanche-1766621.html' },
+      { name: 'Onews', url: 'https://www.outremernews.fr/macron-antilles-programme-11-13-decembre-2026/' },
+    ],
+  },
+];
+
 export const ALERTS = [
+  { id: 'al-pr1', level: 'orange', until: '2026-12-13', news: 'visite-president', title: { fr: 'Visite présidentielle : circulation perturbée Marigot ↔ Bellevue ↔ la Savane', en: 'Presidential visit: traffic disruption Marigot ↔ Bellevue ↔ La Savane' }, when: { fr: 'Aujourd’hui, 11 h – 17 h', en: 'Today, 11am – 5pm' } },
+  { id: 'al-pr2', level: 'info', until: '2026-12-13', news: 'visite-president', title: { fr: 'Marigot : stationnement interdit bd de France, place du Marché, rue de Saint-James', en: 'Marigot: no parking on Bd de France, Place du Marché, Rue de Saint-James' }, when: { fr: 'Aujourd’hui', en: 'Today' } },
   { id: 'al1', level: 'orange', title: { fr: 'Houle du nord : baignade déconseillée côté Atlantique', en: 'North swell: swimming not advised on the Atlantic side' }, when: { fr: 'Jeudi et vendredi', en: 'Thursday and Friday' } },
   { id: 'al2', level: 'info', title: { fr: "Coupure d'eau à Grand Case", en: 'Water cut in Grand Case' }, when: { fr: 'Demain, 9 h – 13 h', en: 'Tomorrow, 9am – 1pm' } },
   { id: 'al3', level: 'info', title: { fr: 'Travaux route de Cul-de-Sac : circulation alternée', en: 'Roadworks to Cul-de-Sac: single-lane traffic' }, when: { fr: 'Toute la semaine', en: 'All week' } },
   { id: 'al4', level: 'info', title: { fr: 'Sargasses signalées au Galion', en: 'Sargassum reported at Galion' }, when: { fr: "Aujourd'hui", en: 'Today' } },
 ];
+
+// Masque automatiquement ce qui est périmé (comparaison de dates locales AAAA-MM-JJ).
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const live = (x) => !x.until || todayIso() <= x.until;
+export const activeNews = () => NEWS.filter(live);
+export const activeAlerts = () => ALERTS.filter(live);
+export const newsById = (id) => NEWS.find((n) => n.id === id);
 
 export const EMERGENCY = [
   { num: '15', label: { fr: 'SAMU', en: 'Ambulance' } },
