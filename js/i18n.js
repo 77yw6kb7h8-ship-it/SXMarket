@@ -12,10 +12,10 @@ const S = {
 
     tagline: 'Saint-Martin, ensemble', hello: 'Bonjour !', today_in: "Aujourd'hui à Saint-Martin",
     weather: '{temp}\u00a0°C · alizés {wind}\u00a0km/h · mer {sea}\u00a0°C',
-    search: 'Rechercher', search_ph: 'Plage, lolo, kayak…', what_todo: 'Que veux-tu faire ?',
+    search: 'Rechercher', search_ph: 'Hôtel, jet-ski, lolo…', what_todo: 'Que veux-tu faire ?',
     n_places: '{n} adresses', n_events: '{n} dates',
     this_week: 'Bientôt sur l’île', promo_title: 'Besoin d’un coup de main ?', promo_text: 'Entraide, covoiturage, prêt d’objets : rendez-vous dans My Island.',
-    results: '{n} résultats', results_one: '1 résultat', no_results: 'Rien trouvé. Essaie « plage », « massage » ou « Grand Case ».',
+    results: '{n} résultats', results_one: '1 résultat', no_results: 'Rien trouvé. Essaie « hôtel », « jet-ski » ou « Grand Case ».',
     per_dish: 'le plat', book: 'Réserver', book_job: 'Demander une intervention', pick_date: 'Choisis une date',
     add_cart: 'Ajouter au panier', added_cart: 'Ajouté au panier !', see_cart: 'Voir le panier',
     fav_add: 'Favori', fav_on: 'Dans mes favoris', see_map: 'Sur la carte', directions: 'Itinéraire',
@@ -23,7 +23,7 @@ const S = {
     stamp_cta: "J'y suis allé·e", stamp_cta_text: 'Tu connais déjà ce lieu ? Ajoute son tampon à ton carnet.',
     stamp_added: 'Tampon ajouté !', event_free: 'Entrée libre, sans réservation.', not_found: 'Cette fiche est introuvable.',
 
-    cart_note: 'tes réservations et achats', cart_empty: 'Ton panier est vide', cart_empty_text: 'Ajoute une excursion, un massage ou un produit local pour le retrouver ici.',
+    cart_note: 'tes réservations et achats', cart_empty: 'Ton panier est vide', cart_empty_text: 'Ajoute un hôtel, un jet-ski, une excursion ou un produit local pour le retrouver ici.',
     go_discover: 'Découvrir l’île', see_journal: 'Voir mon carnet', currency: 'Devise',
     total_note: '{n} lignes · taxes comprises', total_note_one: '1 ligne · taxes comprises', pay_with: 'Payer avec', sim_note: 'Simulation : aucun paiement réel.',
     continue: 'Continuer mes découvertes', remove: 'Retirer', kind_product: 'Produit local', kind_don: 'Don', per_item: '/ article', per_don: '/ don',
@@ -132,6 +132,15 @@ const S = {
     nearest_pharmacy: 'Pharmacie la plus proche : {name}', my_profile: 'Mon profil', profile_res: 'Résident·e', profile_tour: 'Touriste',
     my_position: 'Ma position', pos_gps: 'GPS · près de {area}', pos_area: 'Quartier choisi : {area}', photo_credits: 'Crédits photos (Wikimedia Commons)',
     photo_by: 'Photo : {author} · {lic}',
+    // — v3 : réservations —
+    quick_title: 'Réserver', q_hotel: 'Hôtel', q_table: 'Table', q_jet: 'Jet-ski', q_car: 'Voiture',
+    book_stay: 'Réserver mon séjour', pick_room: 'Choisis ton hébergement', pick_option: 'Choisis ta formule', pick_arrival: 'Date d’arrivée', pick_start: 'Début de la location',
+    other_date: 'Autre date', pick_slot: 'Choisis une heure', no_slot: 'Plus de créneau ce jour-là. Choisis une autre date.', closed_day: 'Fermé ce jour-là. Choisis une autre date.',
+    up_to: 'Jusqu’à {n} personnes', guests: 'Nombre de voyageurs', range: 'Du {a} au {b}', n_guests: '{n} personnes', n_guests_one: '1 personne',
+    book_table: 'Réserver une table', can_table: 'Table réservable', table_free: 'Gratuit : tu paies sur place, après le repas.', guests_table: 'Nombre de couverts', pick_zone: 'Où préfères-tu t’asseoir ?',
+    table_cta: 'Table pour {n} à {h}', table_sim: 'Simulation : le restaurant n’est pas prévenu.', table_done: 'Table réservée !', table_updated: 'Réservation mise à jour.', table_cancelled: 'Réservation annulée.',
+    table_ok: 'Réservé', kind_table: 'Table', table_cancel: 'Annuler', my_tables: 'Mes tables', my_tables_here: 'Ta réservation ici', see_bookings: 'Voir',
+    good_to_know: 'Bon à savoir', photo_illus: 'Photo d’illustration : cet établissement est fictif.', f_hotel: 'Hôtels', f_water: 'Nautisme',
   },
   en: {
     tab_discover: 'Discover', tab_map: 'Map', tab_island: 'My Island', tab_cart: 'Cart', tab_infos: 'Info',
@@ -142,10 +151,10 @@ const S = {
 
     tagline: 'Saint-Martin, together', hello: 'Hello!', today_in: 'Today in Saint-Martin',
     weather: '{temp}\u00a0°C · trade winds {wind}\u00a0km/h · sea {sea}\u00a0°C',
-    search: 'Search', search_ph: 'Beach, lolo, kayak…', what_todo: 'What would you like to do?',
+    search: 'Search', search_ph: 'Hotel, jet-ski, lolo…', what_todo: 'What would you like to do?',
     n_places: '{n} places', n_events: '{n} dates',
     this_week: 'Coming up on the island', promo_title: 'Need a hand?', promo_text: 'Mutual aid, carpooling, lending things: it all happens in My Island.',
-    results: '{n} results', results_one: '1 result', no_results: 'Nothing found. Try “beach”, “massage” or “Grand Case”.',
+    results: '{n} results', results_one: '1 result', no_results: 'Nothing found. Try “hotel”, “jet-ski” or “Grand Case”.',
     per_dish: 'per dish', book: 'Book', book_job: 'Request a call-out', pick_date: 'Pick a date',
     add_cart: 'Add to cart', added_cart: 'Added to cart!', see_cart: 'View cart',
     fav_add: 'Favourite', fav_on: 'In my favourites', see_map: 'On the map', directions: 'Directions',
@@ -153,7 +162,7 @@ const S = {
     stamp_cta: "I've been there", stamp_cta_text: 'Already know this place? Add its stamp to your journal.',
     stamp_added: 'Stamp added!', event_free: 'Free entry, no booking needed.', not_found: 'This page could not be found.',
 
-    cart_note: 'your bookings and purchases', cart_empty: 'Your cart is empty', cart_empty_text: 'Add a trip, a massage or a local product and it will show up here.',
+    cart_note: 'your bookings and purchases', cart_empty: 'Your cart is empty', cart_empty_text: 'Add a hotel, a jet-ski ride, a trip or a local product and it will show up here.',
     go_discover: 'Discover the island', see_journal: 'See my journal', currency: 'Currency',
     total_note: '{n} lines · taxes included', total_note_one: '1 line · taxes included', pay_with: 'Pay with', sim_note: 'Simulation: no real payment.',
     continue: 'Keep exploring', remove: 'Remove', kind_product: 'Local product', kind_don: 'Donation', per_item: '/ item', per_don: '/ donation',
@@ -261,6 +270,15 @@ const S = {
     nearest_pharmacy: 'Nearest pharmacy: {name}', my_profile: 'My profile', profile_res: 'Resident', profile_tour: 'Visitor',
     my_position: 'My location', pos_gps: 'GPS · near {area}', pos_area: 'Chosen area: {area}', photo_credits: 'Photo credits (Wikimedia Commons)',
     photo_by: 'Photo: {author} · {lic}',
+    // — v3: bookings —
+    quick_title: 'Book', q_hotel: 'Hotel', q_table: 'Table', q_jet: 'Jet-ski', q_car: 'Car',
+    book_stay: 'Book my stay', pick_room: 'Choose your room', pick_option: 'Choose an option', pick_arrival: 'Arrival date', pick_start: 'Rental start',
+    other_date: 'Another date', pick_slot: 'Choose a time', no_slot: 'No times left that day. Pick another date.', closed_day: 'Closed that day. Pick another date.',
+    up_to: 'Up to {n} people', guests: 'Number of guests', range: 'From {a} to {b}', n_guests: '{n} people', n_guests_one: '1 person',
+    book_table: 'Book a table', can_table: 'Table bookings', table_free: 'Free: you pay at the restaurant after your meal.', guests_table: 'Number of diners', pick_zone: 'Where would you like to sit?',
+    table_cta: 'Table for {n} at {h}', table_sim: 'Simulation: the restaurant is not notified.', table_done: 'Table booked!', table_updated: 'Booking updated.', table_cancelled: 'Booking cancelled.',
+    table_ok: 'Booked', kind_table: 'Table', table_cancel: 'Cancel', my_tables: 'My tables', my_tables_here: 'Your booking here', see_bookings: 'View',
+    good_to_know: 'Good to know', photo_illus: 'Illustrative photo: this business is fictional.', f_hotel: 'Hotels', f_water: 'Water sports',
   },
 };
 
@@ -306,6 +324,17 @@ export function isoDay(offset = 0) {
 export function fromIso(iso) {
   const [y, m, d] = iso.split('-').map(Number);
   return new Date(y, m - 1, d);
+}
+export function addDays(iso, n) {
+  const d = fromIso(iso);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+// Créneaux « HH:MM » : « 9 h 30 » en français, « 9:30am » en anglais.
+export function fmtSlot(hm) {
+  const [h, m] = hm.split(':').map(Number);
+  if (state.lang === 'fr') return `${h}\u00a0h${m ? `\u00a0${pad(m)}` : ''}`;
+  return `${h % 12 || 12}${m ? `:${pad(m)}` : ''}${h < 12 ? 'am' : 'pm'}`;
 }
 export const fmtDate = (date, opts) => new Intl.DateTimeFormat(locale(), opts).format(date);
 export const dateLong = (iso) => fmtDate(fromIso(iso), { weekday: 'long', day: 'numeric', month: 'long' });

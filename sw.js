@@ -1,11 +1,11 @@
 // Service worker : l'app fonctionne hors-ligne (utile pendant les coupures).
 // Fichiers de l'app : réseau d'abord, puis cache. Polices : cache d'abord. Tuiles de carte : réseau seulement.
-const VERSION = 'ansanm-v3';
+const VERSION = 'ansanm-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/tokens.css', 'css/journal.css', 'css/components.css', 'css/v2.css',
-  'js/app.js', 'js/store.js', 'js/i18n.js', 'js/data.js', 'js/icons.js', 'js/art.js', 'js/ui.js', 'js/applepay.js', 'js/geo.js', 'js/photos.js',
-  'js/views/discover.js', 'js/views/map.js', 'js/views/myisland.js', 'js/views/cart.js', 'js/views/infos.js', 'js/views/resident.js', 'js/views/passport.js', 'js/views/onboard.js',
+  'js/app.js', 'js/store.js', 'js/i18n.js', 'js/data.js', 'js/places-more.js', 'js/icons.js', 'js/art.js', 'js/ui.js', 'js/applepay.js', 'js/geo.js', 'js/photos.js',
+  'js/views/discover.js', 'js/views/booking.js', 'js/views/map.js', 'js/views/myisland.js', 'js/views/cart.js', 'js/views/infos.js', 'js/views/resident.js', 'js/views/passport.js', 'js/views/onboard.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'icons/icon.svg',
 ];
 

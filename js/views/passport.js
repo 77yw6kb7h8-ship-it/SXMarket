@@ -6,7 +6,7 @@ import { PLACES, PASSPORT, LEVELS, STAMP_RADIUS_KM } from '../data.js';
 import { placePhoto, placeCard } from '../ui.js';
 import { byDistance, distOf } from '../geo.js';
 
-const inChallenge = (c) => PLACES.filter((p) => p.cat === c.cat);
+const inChallenge = (c) => PLACES.filter((p) => c.cats.includes(p.cat));
 const got = (list) => list.filter((p) => state.stamps.includes(p.id));
 
 export function level(n = totalStamps()) {
@@ -56,7 +56,7 @@ function challenge(c) {
 }
 
 export function passport() {
-  const todo = byDistance(PLACES.filter((p) => PASSPORT.some((c) => c.cat === p.cat) && !state.stamps.includes(p.id)));
+  const todo = byDistance(PLACES.filter((p) => PASSPORT.some((c) => c.cats.includes(p.cat)) && !state.stamps.includes(p.id)));
   const onSite = todo.filter((p) => distOf(p) <= STAMP_RADIUS_KM);
   return `${cover()}
   ${onSite.length ? `<a class="onsite paper" href="#place/${onSite[0].id}">${icon('stamp', 28)}<span><b>${t('onsite_title')}</b><br>${esc(L(onSite[0].name))}</span>${icon('chevron', 22)}</a>` : ''}

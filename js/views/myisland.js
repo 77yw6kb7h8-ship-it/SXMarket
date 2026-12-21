@@ -7,6 +7,7 @@ import { PRODUCTS, ADS, ASSOS, AREAS, REWARDS, byId } from '../data.js';
 import { topbar, toast, placeCard, mi, photo, dist } from '../ui.js';
 import { byDistance } from '../geo.js';
 import { paidTicket } from './cart.js';
+import { tableTicket, upcomingTables } from './booking.js';
 import * as Res from './resident.js';
 import { passport } from './passport.js';
 
@@ -109,11 +110,13 @@ function assos() {
 /* ---------- Carnet ---------- */
 function journal() {
   const favs = state.favs.map(byId).filter(Boolean);
+  const tables = upcomingTables();
   return `<section class="paper journal-head tape">
     <h2 class="section-title section-title--sm">${t('journal_title')}</h2>
     <p class="hand hand--big">${t('journal_hand_n', { n: state.paid.length })}</p>
     ${isResident() ? '' : `<a class="btn btn-lagoon btn-block" href="#island/passport">${icon('passport')} ${t('see_passport')}</a>`}
   </section>
+  ${tables.length ? `<h2 class="section-title">${t('my_tables')}</h2><ul class="tickets">${tables.map(tableTicket).join('')}</ul>` : ''}
   <h2 class="section-title">${t('my_bookings')}</h2>
   ${state.paid.length ? `<ul class="tickets">${state.paid.map(paidTicket).join('')}</ul>` : `<p class="paper empty">${t('no_bookings')}</p>`}
   ${state.vouchers.length ? `<h2 class="section-title">${t('my_vouchers')}</h2>

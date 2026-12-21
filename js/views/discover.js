@@ -1,21 +1,21 @@
 // Onglet Discover : à la une, alertes, rubriques, sections par catégorie, fiches et réservation.
 import { state, toggleIn, isResident } from '../store.js';
-import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, dateLong, fmtCur, price, money, fmtKm } from '../i18n.js';
+import { t, tn, L, esc, isoDay, dayFromToday, fmtDate, dateLong, money, fmtKm } from '../i18n.js';
 import { icon } from '../icons.js';
-import { APP, PLACES, RUBRICS, activeAlerts, activeNews, newsById, WEATHER, UNITS, GASPI, POSTS, ADS, STAMP_RADIUS_KM, byId } from '../data.js';
-import { topbar, toast, rubric, stars, priceLine, eventDays, directionsUrl, placeCard, photoCard, placePhoto, photo, photoCredit, stepper, norm, mi, dist } from '../ui.js';
+import { APP, PLACES, RUBRICS, activeAlerts, activeNews, newsById, WEATHER, GASPI, POSTS, ADS, STAMP_RADIUS_KM, byId, takesTable } from '../data.js';
+import { bookingBox, tableBox } from './booking.js';
+import { topbar, toast, rubric, stars, priceLine, eventDays, directionsUrl, placeCard, photoCard, placePhoto, photo, photoCredit, norm, mi, dist } from '../ui.js';
 import { byDistance, distOf, nearestArea, locate } from '../geo.js';
 
-let draft = { id: null, date: null, qty: 1 };
 let sub = 'all';
 let subFor = null;
 
-const STAMPABLE = ['beach', 'sight', 'food', 'trip', 'shop'];
+const STAMPABLE = ['beach', 'sight', 'food', 'trip', 'water', 'shop'];
 
 export function render(r) {
   if (r.name === 'place') return renderPlace(r.parts[1]);
   if (r.name === 'news') return renderNews(r.parts[1]);
-  if (r.parts[1]) return renderRubric(r.parts[1]);
+  if (r.parts[1]) return renderRubric(r.parts[1], r.parts[2]);
   return renderHome();
 }
 
@@ -110,9 +110,12 @@ function catSection(cat) {
   <div class="hscroll hscroll--cards" role="list">${list.map(photoCard).join('')}</div>`;
 }
 
+// Raccourcis de réservation de l'accueil.
+const QUICK = [['#discover/hotel', 'bed', 'q_hotel'], ['#discover/food/table', 'food', 'q_table'], ['#discover/water', 'wave', 'q_jet'], ['#discover/rent', 'car', 'q_car']];
+
 function renderHome() {
   const res = isResident();
-  const near = byDistance(PLACES.filter((p) => p.cat !== 'event' && p.cat !== 'craft')).slice(0, 6);
+  const near = byDistance(PLACES.filter((p) => !['event', 'craft', 'hotel', 'rent'].includes(p.cat))).slice(0, 6);
   return `
   <header class="home-head">
     <p class="brand"><span class="brand__mark">${APP.name}</span>
@@ -125,6 +128,8 @@ function renderHome() {
     <input type="search" data-search placeholder="${t('search_ph')}" autocomplete="off" enterkeyhint="search"></label>
   <div id="search-results" hidden></div>
   <div id="home-main">
+    <nav class="quick" aria-labelledby="quick-t"><h2 id="quick-t" class="section-title">${t('quick_title')}</h2>
+      <div class="quick__row">${QUICK.map(([href, ic, k]) => `<a class="quick__btn" href="${href}">${icon(ic, 28)}<span>${t(k)}</span></a>`).join('')}</div></nav>
     <nav class="rtiles" aria-label="${t('what_todo')}">${RUBRICS.map((rb) => `<a class="rtile" href="#discover/${rb.id}">
         <span class="rtile__img">${photo(rb.ph, { fallback: 'beach' })}</span>
         <span class="rtile__label">${L(rb.label)}</span></a>`).join('')}</nav>
@@ -132,8 +137,11 @@ function renderHome() {
     <div class="sec-head"><h2 class="section-title">${icon('locate', 24)} ${t('near_places')}</h2></div>
     <div class="hscroll hscroll--cards" role="list">${near.map(photoCard).join('')}</div>
     ${catSection('beach')}
+    ${catSection('hotel')}
     ${catSection('food')}
+    ${catSection('water')}
     ${catSection('trip')}
+    ${catSection('fun')}
     ${catSection('sight')}
     <h2 class="section-title">${t('this_week')}</h2>
     <ul class="events">${events().slice(0, 3).map(eventRow).join('')}</ul>
@@ -160,17 +168,21 @@ export function search(q) {
 }
 
 /* ---------- Rubrique : sous-catégories, du plus proche au plus loin ---------- */
-function renderRubric(id) {
+function renderRubric(id, wanted) {
   const rb = rubric(id);
   if (!rb) return notFound();
-  if (subFor !== id) { sub = 'all'; subFor = id; }
+  const key = `${id}/${wanted || ''}`;
+  if (subFor !== key) { sub = wanted || 'all'; subFor = key; }
   const all = PLACES.filter((p) => p.cat === id);
+  const tables = id === 'food' ? all.filter(takesTable) : [];
+  if (sub !== 'all' && !(sub === 'table' && tables.length) && !rb.subs.some(([s]) => s === sub)) sub = 'all';
   if (id === 'event') {
     return `${topbar({ title: L(rb.label), back: '#discover', note: t('n_events', { n: all.length }) })}
       <ul class="events">${events().map(eventRow).join('')}</ul>`;
   }
   const chips = rb.subs.length ? `<div class="chips" role="group" aria-label="${t('categories')}">
     <button class="chip" data-act="rubSub" data-s="all" aria-pressed="${sub === 'all'}">${t('f_all')}</button>
+    ${tables.length ? `<button class="chip" data-act="rubSub" data-s="table" aria-pressed="${sub === 'table'}">${icon('calendar', 20)} ${t('book_table')} <span class="chip__n">${tables.length}</span></button>` : ''}
     ${rb.subs.map(([s, lbl]) => `<button class="chip" data-act="rubSub" data-s="${s}" aria-pressed="${sub === s}">${L(lbl)} <span class="chip__n">${all.filter((p) => p.sub === s).length}</span></button>`).join('')}
   </div>` : '';
   let body;
@@ -180,7 +192,7 @@ function renderRubric(id) {
       return list.length ? `<h2 class="section-title section-title--group">${L(lbl)}</h2><div class="list">${list.map(placeCard).join('')}</div>` : '';
     }).join('');
   } else {
-    body = `<div class="list">${byDistance(rb.subs.length ? all.filter((p) => p.sub === sub) : all).map(placeCard).join('')}</div>`;
+    body = `<div class="list">${byDistance(sub === 'table' ? tables : rb.subs.length ? all.filter((p) => p.sub === sub) : all).map(placeCard).join('')}</div>`;
   }
   return `${topbar({ title: L(rb.label), back: '#discover', note: `${t('n_places', { n: all.length })} · ${t('closest_first')}` })}
     ${chips}${body}`;
@@ -190,29 +202,6 @@ function notFound() {
   return `${topbar({ back: '#discover' })}<p class="paper empty">${t('not_found')}</p>`;
 }
 
-function dateChip(o) {
-  const iso = isoDay(o);
-  const d = dayFromToday(o);
-  const top = o === 0 ? t('today') : o === 1 ? t('tomorrow') : fmtDate(d, { weekday: 'short' });
-  const on = draft.date === iso;
-  return `<button class="chip chip--date" data-act="pickDate" data-date="${iso}" aria-pressed="${on}">
-    <span>${top}</span><b>${fmtDate(d, { day: 'numeric', month: 'short' })}</b></button>`;
-}
-
-function bookingBox(p) {
-  const u = UNITS[p.unit];
-  return `<section class="paper booking tape tape--right" aria-labelledby="bk-title">
-    <h2 id="bk-title" class="section-title section-title--sm">${p.unit === 'job' ? t('book_job') : t('book')}</h2>
-    <p class="price-big">${priceLine(p)}</p>
-    <p class="field-label">${t('pick_date')}</p>
-    <div class="date-chips">${[0, 1, 2, 3, 4, 5].map(dateChip).join('')}</div>
-    <p class="field-label">${L(u.qty)}</p>
-    ${stepper('draftQty', draft.qty, L(u.qty))}
-    <p class="total-line"><span>${t('total')}</span><b>${fmtCur(price(p.price) * draft.qty)}</b></p>
-    <button class="btn btn-primary btn-block" data-act="addToCart" data-id="${p.id}">${icon('basket')} ${t('add_cart')}</button>
-  </section>`;
-}
-
 // Tampon du passeport : sur place (moins de 400 m) ou déclaratif.
 function stampBox(p) {
   const has = state.stamps.includes(p.id);
@@ -220,7 +209,7 @@ function stampBox(p) {
   const onSite = d <= STAMP_RADIUS_KM;
   return `<section class="paper visit tape" aria-labelledby="vb-title">
     <h2 id="vb-title" class="section-title section-title--sm">${icon('passport', 22)} ${t('passport_box')}</h2>
-    ${p.priceRange ? `<p class="price-big">${priceLine(p)} <span class="unit">${t('per_dish')}</span></p>` : ''}
+    ${p.priceRange && !p.table ? `<p class="price-big">${priceLine(p)} <span class="unit">${t('per_dish')}</span></p>` : ''}
     ${has
       ? `<p class="stamp-earned"><span class="stamp">${icon('check', 20)} ${t('stamp_ok')}</span></p><p class="muted">${t('stamp_ok_text')}</p>`
       : onSite
@@ -232,7 +221,6 @@ function stampBox(p) {
 function renderPlace(id) {
   const p = byId(id);
   if (!p) return notFound();
-  if (draft.id !== id) draft = { id, date: isoDay(1), qty: p.unit === 'pers' ? 2 : 1 };
   const fav = state.favs.includes(id);
   const rb = rubric(p.cat);
   const subLbl = rb.subs.find(([s]) => s === p.sub)?.[1];
@@ -259,7 +247,10 @@ function renderPlace(id) {
       <button class="btn ${fav ? 'btn-done' : 'btn-ghost'}" data-act="toggleFav" data-id="${id}" aria-pressed="${fav}">${icon('heart')} ${fav ? t('fav_on') : t('fav_add')}</button>
       <a class="btn btn-ghost" href="#map/${id}">${icon('map')} ${t('see_map')}</a>
     </div>
-    ${p.price ? bookingBox(p) : ''}
+    ${p.cat === 'hotel' ? `<p class="muted small">${t('photo_illus')}</p>` : ''}
+    ${p.know ? `<section class="know paper"><h2 class="section-title section-title--sm">${icon('info', 22)} ${t('good_to_know')}</h2>
+      <ul>${p.know.map((k) => `<li>${icon('check', 18)} <span>${esc(L(k))}</span></li>`).join('')}</ul></section>` : ''}
+    ${p.table ? tableBox(p) : p.price ? bookingBox(p) : ''}
     ${STAMPABLE.includes(p.cat) ? stampBox(p) : ''}
     ${p.cat === 'event' ? `<section class="paper visit"><p class="lead">${icon('check', 22)} ${t('event_free')}</p></section>` : ''}
     <a class="btn btn-ghost btn-block spaced-sm" href="${directionsUrl(p.lat, p.lng)}" target="_blank" rel="noopener">${icon('route')} ${t('directions')}</a>
@@ -321,15 +312,6 @@ export const actions = {
     return false;
   },
   rubSub(d) { sub = d.s; },
-  pickDate(d) { draft.date = d.date; },
-  draftQty(d) { draft.qty = Math.min(20, Math.max(1, draft.qty + Number(d.d))); },
-  addToCart(d) {
-    const date = draft.date || isoDay(1);
-    const ex = state.cart.find((i) => i.type === 'book' && i.id === d.id && i.date === date);
-    if (ex) ex.qty = Math.min(20, ex.qty + draft.qty);
-    else state.cart.push({ type: 'book', id: d.id, date, qty: draft.qty });
-    toast(`${icon('check', 22)}<span>${t('added_cart')}</span><a class="toast__link" href="#cart">${t('see_cart')}</a>`);
-  },
   toggleFav(d) { toggleIn(state.favs, d.id); },
   addStamp(d) {
     if (!state.stamps.includes(d.id)) state.stamps.push(d.id);

@@ -12,11 +12,11 @@ const MAX_ZOOM = 15;
 
 const FILTERS_TOURIST = [
   ['all', 'pin', 'f_all'], ['beach', 'umbrella', 'f_beach'], ['sight', 'fort', 'f_sight'], ['food', 'food', 'f_food'],
-  ['trip', 'boat', 'f_trip'], ['shop', 'bag', 'f_shop'], ['pharmacy', 'cross', 'f_pharmacy'],
+  ['hotel', 'bed', 'f_hotel'], ['water', 'wave', 'f_water'], ['trip', 'boat', 'f_trip'], ['shop', 'bag', 'f_shop'], ['pharmacy', 'cross', 'f_pharmacy'],
 ];
 const FILTERS_RESIDENT = [
   ['all', 'pin', 'f_all'], ['help', 'users', 'f_help'], ['gaspi', 'leaf', 'f_gaspi'], ['food', 'food', 'f_food'],
-  ['beach', 'umbrella', 'f_beach'], ['craft', 'wrench', 'f_craft'], ['pharmacy', 'cross', 'f_pharmacy'],
+  ['beach', 'umbrella', 'f_beach'], ['water', 'wave', 'f_water'], ['craft', 'wrench', 'f_craft'], ['pharmacy', 'cross', 'f_pharmacy'],
 ];
 const KIND_ICON = { help: 'users', pharmacy: 'cross', gaspi: 'leaf' };
 

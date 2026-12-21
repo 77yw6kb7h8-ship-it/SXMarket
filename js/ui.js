@@ -3,7 +3,7 @@ import { state } from './store.js';
 import { t, L, esc, money, fmtNum, fmtKm } from './i18n.js';
 import { icon } from './icons.js';
 import { art } from './art.js';
-import { RUBRICS, UNITS } from './data.js';
+import { RUBRICS, UNITS, takesTable } from './data.js';
 import { PHOTOS } from './photos.js';
 import { distOf } from './geo.js';
 
@@ -35,7 +35,7 @@ export const mi = (name, text) => `<span class="mi">${icon(name, 18)}${text}</sp
 
 export const rubric = (cat) => RUBRICS.find((r) => r.id === cat);
 
-const ART = { beach: 'beach', sight: 'fort', trip: 'boat', food: 'food', shop: 'market', wellness: 'flower', craft: 'kaz', event: 'event' };
+const ART = { beach: 'beach', sight: 'fort', trip: 'boat', food: 'food', shop: 'market', wellness: 'flower', craft: 'kaz', event: 'event', hotel: 'kaz', water: 'boat', rent: 'market', fun: 'event' };
 
 // Vraie photo si disponible, sinon illustration dessinée.
 export function photo(key, { fallback = 'beach', alt = '', eager = false } = {}) {
@@ -86,6 +86,7 @@ export function placeCard(p) {
       <span class="meta">${mi('pin', esc(p.area))} ${dist(p)}</span>
       ${p.rating ? `<span class="meta">${stars(p.rating, p.reviews)}</span>` : ''}
       <span class="price">${priceLine(p)}</span>
+      ${takesTable(p) ? `<span class="can-book">${icon('check', 16)} ${t('can_table')}</span>` : ''}
     </span>
     <span class="place-card__go">${icon('chevron', 24)}</span>
   </a>`;
@@ -102,11 +103,11 @@ export function photoCard(p) {
   </a>`;
 }
 
-export function stepper(act, value, label, extra = '') {
+export function stepper(act, value, label, extra = '', max = 20) {
   return `<div class="stepper" role="group" aria-label="${esc(label)}">
     <button class="stepper__btn" data-act="${act}" data-d="-1" ${extra} aria-label="${t('less')}" ${value <= 1 ? 'disabled' : ''}>${icon('minus', 26)}</button>
     <output class="stepper__val" aria-live="polite">${value}</output>
-    <button class="stepper__btn" data-act="${act}" data-d="1" ${extra} aria-label="${t('more')}" ${value >= 20 ? 'disabled' : ''}>${icon('plus', 26)}</button>
+    <button class="stepper__btn" data-act="${act}" data-d="1" ${extra} aria-label="${t('more')}" ${value >= max ? 'disabled' : ''}>${icon('plus', 26)}</button>
   </div>`;
 }
 

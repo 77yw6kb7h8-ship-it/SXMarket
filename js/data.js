@@ -1,5 +1,7 @@
 // Données de démonstration. Les lieux publics (plages, forts, sites) existent ;
 // les commerces, prestataires, prix, personnes et annonces sont fictifs.
+import { MORE_PLACES, BOOKING_EXTRAS } from './places-more.js';
+
 export const APP = { name: 'Ansanm', full: 'Ansanm SXM' };
 
 export const RATE = 1.10; // 1 € = 1,10 $ (fictif)
@@ -34,11 +36,19 @@ export const RUBRICS = [
   { id: 'beach', icon: 'umbrella', label: { fr: 'Plages', en: 'Beaches' }, ph: 'orient',
     subs: [['calm', { fr: 'Calmes, en famille', en: 'Calm, family-friendly' }], ['lively', { fr: 'Animées', en: 'Lively' }],
       ['snorkel', { fr: 'Snorkeling', en: 'Snorkelling' }], ['wild', { fr: 'Sauvages', en: 'Wild' }]] },
+  { id: 'hotel', icon: 'bed', label: { fr: 'Hôtels & séjours', en: 'Hotels & stays' }, ph: 'hotel-pool',
+    subs: [['sea', { fr: 'Hôtels en bord de mer', en: 'Seaside hotels' }], ['guest', { fr: 'Gîtes & chambres d’hôtes', en: 'Cottages & guesthouses' }], ['villa', { fr: 'Villas', en: 'Villas' }]] },
   { id: 'food', icon: 'food', label: { fr: 'Restos & lolos', en: 'Food & lolos' }, ph: 'lolo',
     subs: [['lolo', { fr: 'Lolos & street food', en: 'Lolos & street food' }], ['beach', { fr: 'Pieds dans le sable', en: 'On the beach' }],
       ['gastro', { fr: 'Tables gourmandes', en: 'Fine dining' }], ['cafe', { fr: 'Cafés & petit-déj', en: 'Cafés & breakfast' }]] },
+  { id: 'water', icon: 'wave', label: { fr: 'Jet-ski & nautisme', en: 'Jet-ski & water sports' }, ph: 'jetski',
+    subs: [['motor', { fr: 'Jet-ski & sensations', en: 'Jet-ski & thrills' }], ['glide', { fr: 'Paddle, kayak & kite', en: 'Paddle, kayak & kite' }], ['dive', { fr: 'Plongée & snorkeling', en: 'Diving & snorkelling' }]] },
   { id: 'trip', icon: 'boat', label: { fr: 'Excursions', en: 'Trips & tours' }, ph: 'snorkel',
     subs: [['sea', { fr: 'En mer', en: 'At sea' }], ['land', { fr: 'Sur terre', en: 'On land' }], ['island', { fr: 'Îles voisines', en: 'Nearby islands' }]] },
+  { id: 'rent', icon: 'car', label: { fr: 'Voitures & locations', en: 'Cars & rentals' }, ph: 'car',
+    subs: [['car', { fr: 'Voitures', en: 'Cars' }], ['two', { fr: 'Deux-roues', en: 'Two wheels' }], ['boat', { fr: 'Bateaux', en: 'Boats' }]] },
+  { id: 'fun', icon: 'glass', label: { fr: 'Ateliers & soirées', en: 'Workshops & nights out' }, ph: 'cooking',
+    subs: [['learn', { fr: 'Ateliers', en: 'Workshops' }], ['night', { fr: 'Soirées', en: 'Nights out' }]] },
   { id: 'sight', icon: 'fort', label: { fr: 'Sites & nature', en: 'Sights & nature' }, ph: 'fort-louis',
     subs: [['history', { fr: 'Histoire', en: 'History' }], ['nature', { fr: 'Nature & randos', en: 'Nature & hikes' }], ['view', { fr: 'Points de vue', en: 'Viewpoints' }]] },
   { id: 'shop', icon: 'bag', label: { fr: 'Marchés & shopping', en: 'Markets & shopping' }, ph: 'marigot-market',
@@ -52,12 +62,18 @@ export const UNITS = {
   pers: { per: { fr: '/ pers.', en: '/ person' }, qty: { fr: 'Nombre de personnes', en: 'Number of people' } },
   h: { per: { fr: '/ heure', en: '/ hour' }, qty: { fr: "Nombre d'heures", en: 'Number of hours' } },
   job: { per: { fr: '/ intervention', en: '/ call-out' }, qty: { fr: "Nombre d'interventions", en: 'Number of call-outs' } },
+  night: { per: { fr: '/ nuit', en: '/ night' }, qty: { fr: 'Nombre de nuits', en: 'Number of nights' } },
+  day: { per: { fr: '/ jour', en: '/ day' }, qty: { fr: 'Nombre de jours', en: 'Number of days' } },
+  jet: { per: { fr: '/ jet-ski', en: '/ jet-ski' }, qty: { fr: 'Nombre de jet-skis', en: 'Number of jet-skis' } },
+  quad: { per: { fr: '/ quad', en: '/ quad' }, qty: { fr: 'Nombre de quads', en: 'Number of quads' } },
+  board: { per: { fr: '/ paddle', en: '/ board' }, qty: { fr: 'Nombre de paddles', en: 'Number of boards' } },
+  boat: { per: { fr: '/ bateau', en: '/ boat' }, qty: { fr: 'Nombre de bateaux', en: 'Number of boats' } },
   session: { per: { fr: '/ séance', en: '/ session' }, qty: { fr: 'Nombre de places', en: 'Number of spots' } },
 };
 
 const FREE = { fr: 'Accès libre', en: 'Open access' };
 
-export const PLACES = [
+const BASE_PLACES = [
   /* ---------- Plages ---------- */
   { id: 'pinel', cat: 'beach', sub: 'calm', ph: 'pinel', name: { fr: 'Îlet Pinel', en: 'Pinel Island' }, short: 'Pinel', area: 'Cul-de-Sac', lat: 18.1093, lng: -63.0138,
     rating: 4.8, reviews: 312, free: true, featured: true, langs: ['FR', 'EN'],
@@ -278,15 +294,23 @@ export const PLACES = [
     desc: { fr: 'Repas partagé organisé par les associations du quartier. Chacun apporte un plat, personne ne reste seul.', en: 'Shared meal run by local associations. Everyone brings a dish, nobody is left alone.' } },
 ];
 
+export const PLACES = [...BASE_PLACES, ...MORE_PLACES].map((p) => (BOOKING_EXTRAS[p.id] ? { ...p, ...BOOKING_EXTRAS[p.id] } : p));
 export const byId = (id) => PLACES.find((p) => p.id === id);
+
+// Réservation : formule choisie, prix unitaire, séjours et locations comptés en jours.
+export const optOf = (p, id) => p.options?.find((o) => o.id === id);
+export const unitPrice = (p, opt) => optOf(p, opt)?.price ?? p.price;
+export const isStay = (p) => p.unit === 'night';
+export const isSpan = (p) => p.unit === 'night' || p.unit === 'day';
+export const takesTable = (p) => p.cat === 'food' && !!(p.table || p.slots);
 
 // Passeport touriste : les défis à tamponner, par thème.
 export const PASSPORT = [
-  { id: 'beaches', icon: 'umbrella', label: { fr: 'Les plages', en: 'Beaches' }, cat: 'beach', goal: 8 },
-  { id: 'heritage', icon: 'fort', label: { fr: 'Histoire & nature', en: 'History & nature' }, cat: 'sight', goal: 5 },
-  { id: 'flavours', icon: 'food', label: { fr: 'Saveurs de l’île', en: 'Island flavours' }, cat: 'food', goal: 5 },
-  { id: 'adventure', icon: 'boat', label: { fr: 'Aventures', en: 'Adventures' }, cat: 'trip', goal: 4 },
-  { id: 'markets', icon: 'bag', label: { fr: 'Marchés', en: 'Markets' }, cat: 'shop', goal: 2 },
+  { id: 'beaches', icon: 'umbrella', label: { fr: 'Les plages', en: 'Beaches' }, cats: ['beach'], goal: 8 },
+  { id: 'heritage', icon: 'fort', label: { fr: 'Histoire & nature', en: 'History & nature' }, cats: ['sight'], goal: 5 },
+  { id: 'flavours', icon: 'food', label: { fr: 'Saveurs de l’île', en: 'Island flavours' }, cats: ['food'], goal: 5 },
+  { id: 'adventure', icon: 'boat', label: { fr: 'Aventures', en: 'Adventures' }, cats: ['trip', 'water'], goal: 4 },
+  { id: 'markets', icon: 'bag', label: { fr: 'Marchés', en: 'Markets' }, cats: ['shop'], goal: 2 },
 ];
 export const LEVELS = [
   { min: 0, label: { fr: 'Curieux·se', en: 'Curious' } },

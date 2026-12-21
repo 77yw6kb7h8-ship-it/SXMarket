@@ -5,8 +5,9 @@ const defaults = () => ({
   lang: 'fr', cur: 'EUR', theme: 'auto', big: false,
   profile: null,     // 'resident' | 'tourist' (choisi au premier démarrage)
   loc: null,         // { lat, lng, src: 'gps' | 'area', area }
-  cart: [],          // {type:'book'|'product'|'don'|'gaspi'|'reward', id, date?, qty}
+  cart: [],          // {type:'book'|'product'|'don'|'gaspi'|'reward', id, qty, date?, slot?, opt?, guests?}
   paid: [],          // lignes payées (simulation) avec ref, date, montant
+  tables: [],        // tables de restaurant réservées (simulation) : { id, date, slot, guests, zone, ref }
   favs: [],
   stamps: ['fort-louis', 'timano'],
   helping: [], helped: [], volunteer: [],

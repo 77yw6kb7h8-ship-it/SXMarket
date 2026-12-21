@@ -1,10 +1,10 @@
 // Onglet Panier : tickets, total, paiement Apple Pay simulé.
 import { state, save, addPoints } from '../store.js';
-import { t, tn, L, esc, money, price, fmtCur, dateLong } from '../i18n.js';
+import { t, tn, L, esc, money, price, fmtCur, dateLong, fmtSlot, addDays, fromIso, fmtDate } from '../i18n.js';
 import { RATE } from '../data.js';
 import { icon } from '../icons.js';
 import { art } from '../art.js';
-import { PRODUCTS, ASSOS, UNITS, DONATION, GASPI, GASPI_PTS, byId } from '../data.js';
+import { PRODUCTS, ASSOS, UNITS, DONATION, GASPI, GASPI_PTS, byId, optOf, unitPrice, isSpan } from '../data.js';
 import { topbar, toast, rubric, stepper, mi, placePhoto, photo } from '../ui.js';
 import { openApplePay } from '../applepay.js';
 
@@ -12,8 +12,12 @@ import { openApplePay } from '../applepay.js';
 export function resolve(item) {
   if (item.type === 'book') {
     const p = byId(item.id);
-    return { kind: L(rubric(p.cat).label), name: L(p.name), img: placePhoto(p), unit: p.price, unitLabel: L(UNITS[p.unit].per),
-      meta: `${mi('calendar', esc(dateLong(item.date)))} ${mi('pin', esc(p.area))}` };
+    const opt = optOf(p, item.opt);
+    const short = (iso) => fmtDate(fromIso(iso), { weekday: 'short', day: 'numeric', month: 'short' });
+    const when = isSpan(p) ? `${short(item.date)} → ${short(addDays(item.date, item.qty))}` : dateLong(item.date);
+    return { kind: L(rubric(p.cat).label), name: L(p.name), img: placePhoto(p), unit: unitPrice(p, item.opt), unitLabel: L(UNITS[p.unit].per), qtyLabel: L(UNITS[p.unit].qty),
+      detail: opt ? L(opt.label) : '',
+      meta: [mi('calendar', esc(when)), item.slot ? mi('clock', fmtSlot(item.slot)) : '', item.guests ? mi('users', tn('n_guests', item.guests)) : '', mi('pin', esc(p.area))].filter(Boolean).join(' ') };
   }
   if (item.type === 'product') {
     const m = PRODUCTS.find((x) => x.id === item.id);
@@ -37,7 +41,8 @@ function totals() {
   const credit = state.useWallet ? Math.min(gross, price(state.wallet)) : 0;
   return { gross, credit, total: Math.round((gross - credit) * 100) / 100 };
 }
-export const cartCount = () => state.cart.reduce((n, i) => n + i.qty, 0);
+// Un séjour de 5 nuits compte pour un seul article.
+export const cartCount = () => state.cart.reduce((n, i) => n + (i.type === 'book' && isSpan(byId(i.id)) ? 1 : i.qty), 0);
 
 function ticket(it, i) {
   const r = resolve(it);
@@ -47,12 +52,14 @@ function ticket(it, i) {
       <div class="ticket__info">
         <p class="kicker">${esc(r.kind)}</p>
         <h3 class="ticket__name">${esc(r.name)}</h3>
+        ${r.detail ? `<p class="ticket__opt">${esc(r.detail)}</p>` : ''}
         <p class="meta">${r.meta}</p>
         <p class="muted small">${money(r.unit)} ${r.unitLabel}</p>
       </div>
     </div>
     <div class="ticket__stub">
-      ${r.single ? `<span class="muted">×1</span>` : stepper('cartQty', it.qty, `${t('qty')} : ${r.name}`, `data-i="${i}"`)}
+      ${r.qtyLabel ? `<p class="ticket__qty muted small">${esc(r.qtyLabel)}</p>` : ''}
+      ${r.single ? `<span class="muted">×1</span>` : stepper('cartQty', it.qty, `${r.qtyLabel || t('qty')} : ${r.name}`, `data-i="${i}"`)}
       <b class="ticket__price">${fmtCur(lineTotal(it))}</b>
       <button class="btn-remove" data-act="removeItem" data-i="${i}">${icon('trash', 22)}<span>${t('remove')}</span></button>
     </div>
@@ -68,6 +75,7 @@ export function paidTicket(it) {
       <div class="ticket__info">
         <p class="kicker">${esc(r.kind)}</p>
         <h3 class="ticket__name">${esc(r.name)}</h3>
+        ${r.detail ? `<p class="ticket__opt">${esc(r.detail)}</p>` : ''}
         <p class="meta">${r.meta}</p>
       </div>
     </div>

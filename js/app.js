@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { icon } from './icons.js';
 import { APP } from './data.js';
 import * as Discover from './views/discover.js';
+import * as Booking from './views/booking.js';
 import * as MapView from './views/map.js';
 import * as Island from './views/myisland.js';
 import * as Cart from './views/cart.js';
@@ -11,7 +12,7 @@ import * as Infos from './views/infos.js';
 import * as Onboard from './views/onboard.js';
 
 const VIEWS = { discover: Discover, place: Discover, news: Discover, map: MapView, island: Island, cart: Cart, infos: Infos };
-const ACTIONS = { ...Discover.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions, ...Onboard.actions };
+const ACTIONS = { ...Discover.actions, ...Booking.actions, ...MapView.actions, ...Island.actions, ...Cart.actions, ...Infos.actions, ...Onboard.actions };
 
 const TABS = [
   { id: 'discover', icon: 'compass', key: 'tab_discover' },
@@ -27,8 +28,11 @@ function route() {
   return { name: VIEWS[parts[0]] ? parts[0] : 'discover', parts };
 }
 
+// Les fiches et les actualités appartiennent à l'onglet Discover.
+const tabOf = (r) => (r.name === 'place' || r.name === 'news' ? 'discover' : r.name);
+
 function renderTabs(r) {
-  const current = (r.name === 'place' || r.name === 'news') ? 'discover' : r.name;
+  const current = tabOf(r);
   const n = Cart.cartCount();
   const nav = document.getElementById('tabbar');
   nav.setAttribute('aria-label', t('main_nav'));
@@ -59,7 +63,7 @@ function render({ keepScroll = false } = {}) {
   main.innerHTML = View.render(r);
   View.mount?.(r);
   renderTabs(r);
-  document.title = `${APP.full} · ${t(TABS.find((x) => x.id === (r.name === 'place' ? 'discover' : r.name)).key)}`;
+  document.title = `${APP.full} · ${t(TABS.find((x) => x.id === tabOf(r)).key)}`;
   window.scrollTo(0, keepScroll ? y : 0);
 }
 
@@ -84,6 +88,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   if (e.target.matches('select[data-bind]')) Island.bind(e.target);
+  else if (e.target.matches('[data-book-date]')) { if (Booking.setDate(e.target.value)) render({ keepScroll: true }); }
   else if (e.target.matches('[data-onb-area]')) Onboard.pickArea(e.target);
   else if (e.target.matches('[data-set-area]')) { Infos.setAreaFrom(e.target); save(); render({ keepScroll: true }); }
 });
